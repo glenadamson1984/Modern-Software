@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import {estimate} from '../../lib/estimate.mjs';
+const examples=[
+  ['site','A customer books a haircut','booking','/demos/salon','Try the salon website'],
+  ['web','A dispatcher schedules a job','admin','/demos/jobs','Try the job dashboard'],
+  ['app','A driver updates a delivery','sync','/demos/driver','Try the mobile workflow']
+].map(([type,task,feature,demo,label])=>({
+  task,demo,label,plan:estimate(new URLSearchParams({type,[feature]:'1'}))
+}));
+---
+<Base title="Website, web app or mobile app? A practical UK cost comparison" description="Compare three example UK development budgets. Try booking, dispatch and delivery demos, then decide what belongs in your first release.">
+  <article class="prose wrap">
+    <a class="eyebrow" href="/insights">← PRACTICAL GUIDES</a>
+    <h1>Website, web app or mobile app<span class="pink">?</span></h1>
+    <p class="article-lead">A customer wants to book once. A dispatcher needs to organise thirty jobs. A driver needs to record a delivery in a yard with patchy reception. All three might use a phone, but each has a different reason to reach for it.</p>
+    <h2>Start with one task</h2>
+    <p>If you run a local business in Northern Ireland, start by watching someone complete that task. Where do they start, what do they have to type twice, and what happens when something goes wrong?</p>
+    <p>These fictional examples use the same illustrative £450 day rate. Each includes one extra feature. Use the calculator links to adjust the scope or rate. The demos illustrate how a task could work and include details that would need separate scoping.</p>
+    {examples.map(({task,demo,label,plan},i)=>
+      <section class="choice">
+        <span class="eyebrow">0{i+1} / {plan.project.name}</span>
+        <h2>{task}</h2>
+        {i===0 && <p>A customer finds your salon on their phone. They need to see prices, pick a stylist and check availability. A link to your current booking service may cover all three. The example below assumes a custom calendar. Try removing appointment booking if you already have one.</p>}
+        {i===1 && <p>Two people in the office can change the same booking. A shared browser dashboard gives them one place to assign work and check progress. Before building it, decide what happens when both people try to book the same engineer at once.</p>}
+        {i===2 && <p>A driver uses the same device on every shift. Test a browser prototype in the yard, then see whether an installed app gives the team a more reliable way to work. Try recording a missed delivery in the simulation. The price below includes a system connection. Reliable offline storage, retries and conflicting updates need their own estimate.</p>}
+        <div class="cost"><strong>{plan.total}</strong><span>{plan.low}–{plan.high} working days</span></div>
+        <div class="paths"><a href={demo}>{label} →</a><a href={'/tools/cost-calculator#'+plan.query}>Adjust this estimate →</a></div>
+      </section>)}
+    <p>These ranges cover different tasks. To compare web and mobile for the same job, pick one set of features in the calculator and change only the project type. Figures exclude VAT, hosting, ongoing support, subscriptions, store fees and content creation.</p>
+    <h2>What if you need more than one?</h2>
+    <p>A takeaway could use a public menu for customers, a browser dashboard in the kitchen and a driver app. First, agree what counts as an accepted order. Can the kitchen decline it? Who sees a cancellation after the driver has left? Settle those rules before pricing three interfaces.</p>
+    <p>Try <a href="/demos/pizza">switching a sample order between collection and delivery</a>. If staff already use a till system, check whether it can accept that order directly. You may be able to keep the kitchen setup and focus on the customer experience.</p>
+    <h2>A brief you can send to a developer</h2>
+    <blockquote>Our dispatcher assigns each repair to an engineer. Today we copy details between a spreadsheet and text messages. The first version should show who owns each job and flag clashes. We can keep invoicing in our current system. We’ll test it by rescheduling a repair while the engineer is on the road.</blockquote>
+    <p>Replace the roles and tasks with your own. Add the devices your team uses and one thing you’re happy to leave until later.</p>
+    <p>Explore <a href="/mobile-app-development">mobile app development in Northern Ireland</a> or <a href="/contact">talk through your first release with Glen</a>.</p>
+  </article>
+</Base>
+<style>
+  .choice{border-top:1px solid var(--line);margin:36px 0;padding-top:28px}
+  .choice h2{margin-top:14px}
+  .cost,.paths{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px}
+  .cost{background:#233f34;padding:22px;border-radius:12px;color:var(--mint);justify-content:space-between}
+  .cost strong{font-size:clamp(22px,3vw,32px);letter-spacing:-.04em}
+  .cost span,.paths{font-size:16px}.paths a{padding:12px 0}
+  blockquote{margin:20px 0;padding:8px 20px;border-left:3px solid var(--mint);line-height:1.7}
+</style>
