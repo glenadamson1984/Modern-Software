@@ -1,0 +1,161 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Free UK trades quote builder | Print or save a PDF" description="Create a quote in pounds with itemised labour, materials and optional VAT. Preview the total and print or save as PDF in your browser. No sign-up.">
+  <section class="wrap quote-intro">
+    <a href="/tools" class="eyebrow">← FREE TOOLS</a>
+    <h1>Build a <em>quote.</em></h1>
+    <p>Price a job, check the breakdown and save a copy for your customer. No account needed. This tool keeps entries in this tab and clears them on refresh.</p>
+    <noscript>Enable JavaScript to calculate and print a quote.</noscript>
+  </section>
+  <div class="wrap quote-grid">
+    <section id="editor">
+      <div class="bar"><h2>Job details</h2><button id="clear">Clear example</button></div>
+      <div class="fields">
+        <label>Your business<input id="business" maxlength="100" placeholder="Trading name"/></label>
+        <label>Prepared for<input id="client" maxlength="100" placeholder="Customer or job reference"/></label>
+        <label>Quote number<input id="ref" maxlength="36" placeholder="Q-001"/></label>
+        <label>Date<input id="date" type="date"/></label>
+      </div>
+      <h2>Labour &amp; materials</h2>
+      <p>Use hours or units. Enter up to two decimal places for each figure.</p>
+      <div id="rows"></div>
+      <template id="new-row">
+        <fieldset>
+          <legend></legend>
+          <label>Description<input class="desc" maxlength="110" placeholder="e.g. Labour (hours)" required/></label>
+          <div class="fields">
+            <label>Quantity<input class="qty" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required/></label>
+            <label>Unit price (£)<input class="rate" type="number" inputmode="decimal" min="0" max="99999" step="0.01" required/></label>
+          </div>
+          <button class="remove">Remove item</button>
+        </fieldset>
+      </template>
+      <button id="add">+ Add item</button>
+      <label>VAT (%) if applicable<input id="vat" inputmode="decimal" type="number" min="0" max="100" step="0.01" value="0" required/></label>
+      <p>Enter prices before VAT and choose your own rate. Leave at zero to omit VAT.</p>
+      <label>Scope, terms or valid until<textarea id="terms" maxlength="1200" rows="3" placeholder="What’s included and how long the price stands"></textarea></label>
+    </section>
+    <aside>
+      <article id="paper">
+        <strong id="issuer"></strong>
+        <h2>Quotation</h2>
+        <div id="details"></div>
+        <table>
+          <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+          <tbody id="lines"></tbody>
+        </table>
+        <div id="summary" aria-live="polite"></div>
+        <div id="notes"></div>
+      </article>
+      <div class="export">
+        <p id="validation" role="status"></p>
+        <button id="print" disabled>Print or save PDF ↗</button>
+        <p>Choose Save as PDF in your browser’s print menu if available. Turn off browser headers and footers for a clean copy.</p>
+      </div>
+    </aside>
+  </div>
+  <section class="wrap example">
+    <h2>A worked example</h2>
+    <p>For a small repair, 3½ hours at £42 comes to £147. Two fittings at £18.75 add £37.50, bringing the quote to £184.50 before any VAT. Each line rounds to the nearest penny before the optional percentage applies to the subtotal.</p>
+    <h2>What happens when they say yes?</h2>
+    <p>Try <a href="/demos/jobs">turning a sample quote into a scheduled job</a>. For teams managing work across sites, see <a href="/work/loweconex">Glen’s experience with LoweConex</a>.</p>
+    <a class="button" href="/contact?service=Bespoke%20software#demo=jobs">Discuss a quoting system ↗</a>
+  </section>
+</Base>
+<script>
+ import {quote,money} from '../../lib/quote.mjs';
+ const el=(id:string)=>document.getElementById(id)!;
+ const val=(id:string)=>(el(id) as HTMLInputElement).value.trim();
+ const rows=()=>Array.from(document.querySelectorAll<HTMLFieldSetElement>('#rows fieldset'));
+ const printButton=el('print') as HTMLButtonElement;
+ function write(){
+   const parts=rows().map(row=>{
+     const [name,quantity,rate]=row.querySelectorAll('input');
+     return {name:name.value.trim(),quantity:quantity.value,rate:rate.value};
+   });
+   el('issuer').textContent=val('business');
+   const date=val('date');
+   el('details').textContent=[val('ref'),date?date.split('-').reverse().join('/'):'',val('client')?'For '+val('client'):''].filter(Boolean).join(' · ');
+   el('notes').textContent=val('terms');
+   el('lines').replaceChildren();
+   el('summary').replaceChildren();
+   printButton.disabled=true;
+   let result;
+   try{result=quote(parts,val('vat'))}
+   catch{el('validation').textContent='Check the highlighted figures. Use positive quantities and prices of zero or more.';return}
+   result.items.forEach((item,i)=>{
+     const tr=document.createElement('tr');
+     for(const text of [parts[i].name||'Item '+(i+1),String(item.units),money(item.price),money(item.amount)]){
+       const cell=document.createElement('td');cell.textContent=text;tr.append(cell);
+     }
+     el('lines').append(tr);
+   });
+   const totals:[string,number][]=[];
+   if(Number(val('vat')))totals.push(['Subtotal',result.subtotal],['VAT ('+Number(val('vat'))+'%)',result.tax]);
+   totals.push(['Total',result.total]);
+   for(const [label,amount] of totals){
+     const line=document.createElement('div');
+     const b=document.createElement('b');
+     b.textContent=money(amount);line.append(label,b);el('summary').append(line);
+   }
+   const missing=parts.some(p=>!p.name);
+   el('validation').textContent=missing?'Give every item a description before printing.':'';
+   printButton.disabled=missing;
+ }
+ function refresh(){
+   const all=rows();
+   all.forEach((row,i)=>{
+     row.querySelector('legend')!.textContent='Item '+(i+1);
+     const remove=row.querySelector('button')!;
+     remove.disabled=all.length===1;
+     remove.setAttribute('aria-label','Remove item '+(i+1));
+   });
+   write();
+ }
+ function add(name='',qty='1',price='0'){
+   const row=(el('new-row') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLFieldSetElement;
+   row.querySelectorAll('input').forEach((input,i)=>input.value=[name,qty,price][i]);
+   row.querySelector('button')!.onclick=()=>{row.remove();refresh();el('add').focus()};
+   el('rows').append(row);refresh();
+   return row;
+ }
+ el('add').onclick=()=>add().querySelector('input')!.focus();
+ el('clear').onclick=()=>{
+   if(!confirm('Clear all items and job details?'))return;
+   el('editor').querySelectorAll('input,textarea').forEach(input=>(input as HTMLInputElement).value='');
+   (el('vat') as HTMLInputElement).value='0';
+   el('rows').replaceChildren();add();el('business').focus();
+ };
+ el('editor').oninput=()=>{el('clear').textContent='Clear quote';write()};
+ printButton.onclick=()=>window.print();
+ add('Labour (hours)','3.5','42');add('Fittings','2','18.75');
+</script>
+<style>
+.quote-intro{padding:52px 0 32px}.quote-intro h1{font-size:clamp(42px,7vw,90px);margin:20px 0;letter-spacing:-.055em}.quote-intro p,.example p{max-width:66ch;line-height:1.6}
+.quote-grid{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:start}.quote-grid>*{min-width:0}
+.bar,.fields{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}.fields label{flex:1 1 125px;min-width:0}
+.quote-grid h2,.example h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.04em;margin:18px 0}
+.quote-grid label{display:block;font-size:15px;margin:10px 0}
+.quote-grid input,.quote-grid textarea{display:block;width:100%;background:#171c1a;color:white;border:1px solid #74847c;border-radius:8px;padding:12px;margin-top:8px;font:inherit;font-size:16px}
+.quote-grid input:invalid{border-color:var(--pink)}.quote-grid p{font-size:15px;line-height:1.5}
+.quote-grid button{background:transparent;color:var(--mint);border:1px solid currentColor;min-height:44px;padding:10px 15px;border-radius:9px;cursor:pointer;font:inherit;font-size:15px}
+.quote-grid fieldset{margin:16px 0;padding:14px 18px;border:1px solid #586960;border-radius:14px;min-width:0}
+.quote-grid legend{padding-inline:6px}.quote-grid button:disabled{opacity:.5;cursor:default}.quote-grid button:hover:enabled,#print{background:var(--mint);color:#171c1a}
+#paper{color:#192924;background:#fffdf6;padding:7%;overflow-wrap:anywhere;border-radius:12px;font-size:15px}
+#issuer{font-weight:700;color:#196449}#notes{white-space:pre-wrap;margin-top:20px}
+#paper table{width:100%;border-collapse:collapse;margin:24px 0;text-align:right;font-size:14px}
+#paper :global(td),#paper th{padding:12px 3px;border-bottom:1px solid #bfc8bd;text-align:right}
+#paper :global(td:first-child),#paper th:first-child{text-align:left;width:35%}
+#summary :global(div){display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+#summary :global(div:last-child){font-size:21px;border-top:2px solid;padding-top:12px}
+.export{margin-top:20px}.example{padding-block:60px}.example p a{color:var(--mint);text-decoration:underline}
+@media(min-width:961px){.quote-grid aside{position:sticky;top:16px}}
+@media(max-width:960px){.quote-grid{grid-template-columns:1fr;gap:24px}}
+@media(max-width:510px){#paper{padding:5%}#paper table{font-size:12px}#paper th:first-child,#paper :global(td:first-child){width:27%}}
+@media print{
+ :global(body > :not(main)),.quote-intro,#editor,.export,.example{display:none!important}
+ :global(html),:global(body),:global(main),.quote-grid,.quote-grid aside,#paper{background:white!important;color:black!important;width:100%!important;max-width:none!important;display:block!important;position:static!important;padding:0!important;margin:0!important;overflow:visible!important}
+ #paper :global(tr),#summary{break-inside:avoid}
+}
+</style>
