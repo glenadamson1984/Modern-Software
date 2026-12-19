@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Free business software planning tools" description="Try free tools from Modern Software to plan a website, mobile app or business system. Explore UK project costs without signing up.">
+  <section class="wrap page-hero">
+    <span class="eyebrow">FREE TOOLS / MODERN SOFTWARE</span>
+    <h1>Plan your next <em>project.</em></h1>
+    <p>Try out an idea before you commission it. No sign-up or email required.</p>
+    <a class="tool" href="/tools/cost-calculator">
+      <div><span class="eyebrow">01 / PROJECT PLANNING</span>
+        <h2>Website &amp; app cost calculator</h2>
+        <p>Pick features, set a day rate and see a live estimate in pounds. Share the result with your team.</p>
+      </div>
+      <span class="button">Calculate costs ↗</span>
+    </a>
+    <h3>Start with an example</h3>
+    <div class="actions">
+      <a href="/tools/cost-calculator#type=site&booking=1">Salon bookings →</a>
+      <a href="/tools/cost-calculator#type=app&login=1&payment=1">Customer app →</a>
+      <a href="/tools/cost-calculator#type=web&admin=1&sync=1">Operations dashboard →</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .tool{display:flex;align-items:center;justify-content:space-between;gap:26px;flex-wrap:wrap;padding:clamp(24px,4vw,64px);border-radius:20px;background:linear-gradient(115deg,#263f36,#202523);border:1px solid #456153;margin:44px 0}
+  .tool:hover{border-color:var(--mint)}.tool p{max-width:54ch;margin-bottom:0}.tool h2{font-size:clamp(28px,4vw,46px);margin:18px 0}
+  .actions{flex-wrap:wrap;color:var(--mint);font-size:16px}
+</style>

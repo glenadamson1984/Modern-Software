@@ -1,0 +1,101 @@
+---
+import Base from '../../layouts/Base.astro';
+import {projects, options} from '../../lib/estimate.mjs';
+---
+<Base title="UK Website & Mobile App Cost Calculator" description="Estimate a website, web application or iPhone and Android project in pounds. Adjust features and day rates, compare scope and share your estimate for free.">
+  <article class="wrap planner">
+    <a href="/tools" class="eyebrow">← FREE TOOLS</a>
+    <h1>Website &amp; app <em>cost calculator.</em></h1>
+    <p>See what changes your budget. Try different features and share a plan without giving us your email.</p>
+    <noscript>Enable JavaScript for live calculations or use the worked example below.</noscript>
+    <div class="layout">
+      <form id="scope">
+        <div class="mini" aria-hidden="true">Estimate <strong id="mobile-price"></strong></div>
+        <label for="type">What are you building?</label>
+        <select name="type" id="type">{Object.entries(projects).map(([key,item])=><option value={key}>{item.name}</option>)}</select>
+        <p id="base"></p>
+        <fieldset><legend>Which extras do you need?</legend>
+          {Object.entries(options).map(([key,[name,min,max]])=>
+            <label class="feature"><input type="checkbox" name={key} value="1"/><span>{name}</span><small>+{min}–{max} days</small></label>)}
+        </fieldset>
+        <div class="rate"><label for="rate">Assumed daily rate (£)</label><input id="rate" name="rate" type="number" min="100" max="2000" value="450" required/></div>
+        <small>Enter a whole number from £100 to £2,000.</small>
+      </form>
+      <aside>
+        <span class="eyebrow">YOUR PLANNING RANGE</span>
+        <div aria-live="polite" aria-atomic="true"><strong id="price"></strong><span id="days"></span></div>
+        <p id="advice"></p>
+        <p class="fine">Illustrative estimate only. Excludes VAT, hosting, subscriptions, store fees, content creation and ongoing support. Glen will confirm scope and pricing separately.</p>
+        <a class="button" id="discuss" href="/contact">Discuss this plan with Glen ↗</a>
+        <div class="controls"><button id="share">Copy plan link</button><button id="reset">Reset</button></div>
+        <input id="manual" aria-label="Copy this plan link" readonly hidden/>
+        <small id="status" role="status"></small>
+      </aside>
+    </div>
+    <section>
+      <h2>How much would a salon booking website cost?</h2>
+      <p>In this model, a small website takes 3–6 days. Adding a custom appointment calendar adds 3–6 days. At £450 per day, 6–12 working days gives a range of £2,700–£5,400. A salon already using a booking provider could start with a simple link to its existing calendar and skip that extra development.</p>
+      <a href="#type=site&booking=1&rate=450" id="example">Try the salon example →</a>
+      <h2>How the estimate works</h2>
+      <p>The calculator adds your selected features to the base design, development and testing effort, then multiplies both ends by your daily rate. These are example assumptions for a first release. Working days measure effort. Reviews, migration and third-party approvals can extend the calendar time.</p>
+      <p>Planning connected software? See <a href="/work/sensoteq">Glen’s work on industrial systems at Sensoteq</a> or explore <a href="/mobile-app-development">mobile app development</a> and <a href="/website-design-northern-ireland">website design</a>.</p>
+    </section>
+  </article>
+</Base>
+<script>
+  import {estimate, options} from '../../lib/estimate.mjs';
+  const form=document.querySelector<HTMLFormElement>('#scope')!;
+  const el=(id:string)=>document.getElementById(id)!;
+  const share=el('share') as HTMLButtonElement;
+  const manual=el('manual') as HTMLInputElement;
+  const discuss=el('discuss') as HTMLAnchorElement;
+  const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement;
+  function render(){
+    const plan=estimate(new URLSearchParams(new FormData(form) as any));
+    const valid=form.checkValidity();
+    el('status').textContent='';
+    manual.hidden=true;
+    el('base').textContent=plan.project.days.join('–')+' days. '+plan.project.scope;
+    el('price').textContent=valid?plan.total:'Check the daily rate';
+    el('mobile-price').textContent=el('price').textContent;
+    el('days').textContent=plan.low+'–'+plan.high+' working days';
+    const extra=plan.features.at(-1);
+    el('advice').textContent=extra?'Could '+options[extra][0].toLowerCase()+' wait for the next release? Leaving it out saves '+options[extra][1]+'–'+options[extra][2]+' days.':'Start with the one task your customer needs to complete. Add features above to see how the cost changes.';
+    share.disabled=!valid;
+    discuss.href='/contact?service='+encodeURIComponent(plan.project.service)+(valid?'#estimate&'+plan.query:'');
+    return plan;
+  }
+  function loadPlan(){
+    const plan=estimate(new URLSearchParams(location.hash.slice(1)));
+    field('type').value=plan.type;
+    field('rate').value=String(plan.rate);
+    for(const key of Object.keys(options)) field(key).checked=plan.features.includes(key);
+    render();
+  }
+  form.addEventListener('submit',e=>e.preventDefault());
+  form.addEventListener('input',()=>{const plan=render();history.replaceState(null,'',location.pathname+'#'+plan.query)});
+  el('reset').onclick=()=>{history.replaceState(null,'',location.pathname);loadPlan();field('type').focus()};
+  el('example').onclick=()=>{form.scrollIntoView();field('type').focus({preventScroll:true})};
+  window.addEventListener('hashchange',loadPlan);
+  share.onclick=async()=>{
+    const url=location.origin+location.pathname+'#'+render().query;
+    try{await navigator.clipboard.writeText(url);el('status').textContent='Link copied. It includes only your project choices and rate.'}
+    catch{manual.value=url;manual.hidden=false;manual.select();el('status').textContent='Copy the selected link.'}
+  };
+  loadPlan();
+</script>
+<style>
+  .mini{display:none}
+  .planner #base{margin:12px 0}.planner #advice,.planner .fine,.planner section p{margin:20px 0}
+  @media(max-width:800px){.mini{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:#254639;color:var(--mint);border-radius:8px;padding:14px;margin-bottom:22px;font-size:15px}.planner input,.planner select{scroll-margin-top:100px}}
+  .planner{padding-block:58px 90px}.planner h1{font-size:clamp(38px,5vw,72px);margin:22px 0 14px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,6vw,100px);align-items:start;margin:42px 0}
+  form{min-width:0;scroll-margin-top:100px}label,legend{font-size:17px;font-weight:550;color:var(--ink);margin:0}
+  select,input:not([type=checkbox]){font-size:16px;background:#222c27;color:var(--ink);border:1px solid #54695c;border-radius:8px;padding:12px;width:100%}select{margin-top:12px}
+  #base,.fine,small{font-size:14px;line-height:1.6;color:#bdc9c2}fieldset{padding:0;border:0;margin:28px 0 20px;min-width:0}legend{margin-bottom:12px}
+  .feature,.rate,.controls{display:flex;align-items:center;gap:12px}.feature{border-bottom:1px solid var(--line);padding:14px 0;cursor:pointer;font-size:15px}.feature small{margin-left:auto;white-space:nowrap}.feature input{width:19px;height:19px;flex:none;accent-color:var(--mint)}.rate{justify-content:space-between;margin-bottom:5px}.rate #rate{width:108px}
+  aside{background:linear-gradient(140deg,#28463a,#1b2621);padding:clamp(20px,3vw,44px);border:1px solid #466553;border-radius:20px;min-width:0}
+  #price{display:block;color:var(--mint);font-size:clamp(27px,3vw,48px);line-height:1.2;letter-spacing:-.045em;margin:20px 0 8px}
+  .controls{gap:24px;flex-wrap:wrap;margin:14px 0 0}button{font:inherit;font-size:14px;background:none;border:0;padding:14px 0;cursor:pointer}button,section a{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+  section{max-width:760px}section h2{margin-top:54px;font-size:clamp(26px,3vw,38px)}
+  @media(max-width:800px){.layout{grid-template-columns:1fr;margin-top:28px}.planner{padding-top:32px}.feature{font-size:14px}.feature small{font-size:12px}}
+</style>
