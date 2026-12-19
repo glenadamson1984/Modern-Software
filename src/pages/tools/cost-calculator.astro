@@ -24,9 +24,26 @@ import {projects, options} from '../../lib/estimate.mjs';
       <aside>
         <span class="eyebrow">YOUR PLANNING RANGE</span>
         <div aria-live="polite" aria-atomic="true"><strong id="price"></strong><span id="days"></span></div>
-        <p id="advice"></p>
         <p class="fine">Illustrative estimate only. Excludes VAT, hosting, subscriptions, store fees, content creation and ongoing support. Glen will confirm scope and pricing separately.</p>
         <a class="button" id="discuss" href="/contact">Discuss this plan with Glen ↗</a>
+        <div id="comparison" hidden>
+          <label for="ceiling">Your development budget (£, optional)</label>
+          <input id="ceiling" type="number" min="1" max="99999999" step="1" inputmode="numeric" placeholder="e.g. 5,000"/>
+          <small>Only used here. Shared links and enquiries omit this figure.</small>
+          <p id="fit" aria-live="polite"></p>
+          <div id="alternative" hidden>
+            <label for="defer">What could wait until later?</label>
+            <select id="defer"></select>
+            <div aria-live="polite">
+              <strong id="reduced"></strong>
+              <p id="difference"></p>
+              <p id="reduced-fit"></p>
+            </div>
+            <button id="apply">Use the smaller plan</button>
+          </div>
+          <button id="undo" hidden>Undo last removal</button>
+          <p id="advice">Select a feature to compare the cost of launching with and without it.</p>
+        </div>
         <div class="controls"><button id="share">Copy plan link</button><button id="reset">Reset</button></div>
         <input id="manual" aria-label="Copy this plan link" readonly hidden/>
         <small id="status" role="status"></small>
@@ -36,6 +53,7 @@ import {projects, options} from '../../lib/estimate.mjs';
       <h2>How much would a salon booking website cost?</h2>
       <p>In this model, a small website takes 3–6 days. Adding a custom appointment calendar adds 3–6 days. At £450 per day, 6–12 working days gives a range of £2,700–£5,400. A salon already using a booking provider could start with a simple link to its existing calendar and skip that extra development.</p>
       <a href="#type=site&booking=1&rate=450" id="example">Try the salon example →</a>
+      <p>See <a href="/demos/salon">how a customer books and reschedules an appointment</a> in a fictional salon. If your development budget is £4,000, the top end of the custom booking estimate goes £1,400 over. Keeping an existing booking link brings the website estimate back to £1,350–£2,700, before any provider fees.</p>
       <p>Replacing manual work? <a href="/tools/automation-savings">Compare the cost with the time your team could save.</a></p>
       <h2>How the estimate works</h2>
       <p>The calculator adds your selected features to the base design, development and testing effort, then multiplies both ends by your daily rate. These are example assumptions for a first release. Working days measure effort. Reviews, migration and third-party approvals can extend the calendar time.</p>
@@ -44,13 +62,34 @@ import {projects, options} from '../../lib/estimate.mjs';
   </article>
 </Base>
 <script>
-  import {estimate, options} from '../../lib/estimate.mjs';
+  import {estimate, options, budgetCheck, smallerPlan} from '../../lib/estimate.mjs';
   const form=document.querySelector<HTMLFormElement>('#scope')!;
   const el=(id:string)=>document.getElementById(id)!;
   const share=el('share') as HTMLButtonElement;
   const manual=el('manual') as HTMLInputElement;
   const discuss=el('discuss') as HTMLAnchorElement;
   const field=(name:string)=>form.elements.namedItem(name) as HTMLInputElement;
+  const ceiling=el('ceiling') as HTMLInputElement;
+  const defer=el('defer') as HTMLSelectElement;
+  let previous='';
+  function compare(plan:ReturnType<typeof estimate>){
+    const limit=ceiling.valueAsNumber;
+    const entered=ceiling.validity.valid && Number.isFinite(limit);
+    el('fit').textContent=entered?budgetCheck(plan,limit):ceiling.validity.valid?'':'Use whole pounds from £1 to £99,999,999.';
+    el('undo').hidden=!previous;
+    el('alternative').hidden=!plan.features.length;
+    el('advice').hidden=!!plan.features.length;
+    if(!plan.features.length)return;
+    if(plan.features.join()!==Array.from(defer.options,o=>o.value).join()){
+      const saved=defer.value;
+      defer.replaceChildren(...plan.features.map((key:string)=>new Option(options[key][0],key)));
+      if(plan.features.includes(saved))defer.value=saved;
+    }
+    const reduced=smallerPlan(plan,defer.value);
+    el('reduced').textContent='Without it · '+reduced.total;
+    el('difference').textContent=reduced.low+'–'+reduced.high+' working days. That removes '+options[defer.value].slice(1).join('–')+' days from the first release.';
+    el('reduced-fit').textContent=entered?budgetCheck(reduced,limit):'';
+  }
   function render(){
     const plan=estimate(new URLSearchParams(new FormData(form) as any));
     const valid=form.checkValidity();
@@ -60,13 +99,14 @@ import {projects, options} from '../../lib/estimate.mjs';
     el('price').textContent=valid?plan.total:'Check the daily rate';
     el('mobile-price').textContent=el('price').textContent;
     el('days').textContent=plan.low+'–'+plan.high+' working days';
-    const extra=plan.features.at(-1);
-    el('advice').textContent=extra?'Could '+options[extra][0].toLowerCase()+' wait for the next release? Leaving it out saves '+options[extra][1]+'–'+options[extra][2]+' days.':'Start with the one task your customer needs to complete. Add features above to see how the cost changes.';
+    el('comparison').hidden=!valid;
+    if(valid)compare(plan);
     share.disabled=!valid;
     discuss.href='/contact?service='+encodeURIComponent(plan.project.service)+(valid?'#estimate&'+plan.query:'');
     return plan;
   }
   function loadPlan(){
+    previous='';
     const plan=estimate(new URLSearchParams(location.hash.slice(1)));
     field('type').value=plan.type;
     field('rate').value=String(plan.rate);
@@ -74,8 +114,23 @@ import {projects, options} from '../../lib/estimate.mjs';
     render();
   }
   form.addEventListener('submit',e=>e.preventDefault());
-  form.addEventListener('input',()=>{const plan=render();history.replaceState(null,'',location.pathname+'#'+plan.query)});
-  el('reset').onclick=()=>{history.replaceState(null,'',location.pathname);loadPlan();field('type').focus()};
+  const sync=()=>{const plan=render();history.replaceState(null,'',location.pathname+'#'+plan.query)};
+  form.addEventListener('input',()=>{previous='';sync()});
+  ceiling.oninput=()=>render();
+  defer.onchange=()=>render();
+  el('apply').onclick=()=>{
+    previous=defer.value;
+    field(previous).checked=false;
+    sync();
+    el('undo').focus();
+  };
+  el('undo').onclick=()=>{
+    field(previous).checked=true;
+    const restored=previous;
+    previous='';
+    sync();defer.value=restored;render();defer.focus();
+  };
+  el('reset').onclick=()=>{ceiling.value='';history.replaceState(null,'',location.pathname);loadPlan();field('type').focus()};
   el('example').onclick=()=>{form.scrollIntoView();field('type').focus({preventScroll:true})};
   window.addEventListener('hashchange',loadPlan);
   share.onclick=async()=>{
@@ -86,6 +141,11 @@ import {projects, options} from '../../lib/estimate.mjs';
   loadPlan();
 </script>
 <style>
+  #comparison{margin-top:24px}#ceiling{margin:10px 0 5px}
+  #comparison p{font-size:15px;line-height:1.5;margin:10px 0}
+  #alternative{border-top:1px solid #64806f;margin-top:20px;padding-top:18px}
+  #reduced{display:block;color:var(--mint);font-size:19px;margin-top:16px}
+  #undo{margin-left:10px}
   .mini{display:none}
   .planner #base{margin:12px 0}.planner #advice,.planner .fine,.planner section p{margin:20px 0}
   @media(max-width:800px){.mini{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:#254639;color:var(--mint);border-radius:8px;padding:14px;margin-bottom:22px;font-size:15px}.planner input,.planner select{scroll-margin-top:100px}}

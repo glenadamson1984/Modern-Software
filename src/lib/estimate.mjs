@@ -11,6 +11,22 @@ export const options = {
   sync: ['Connect an existing system', 3, 7]
 };
 
+export function budgetCheck(plan,limit){
+  const low=plan.low*plan.rate;
+  const high=plan.high*plan.rate;
+  const cash=value=>'£'+value.toLocaleString('en-GB');
+  if(limit<low)return 'Even the low estimate exceeds your budget by '+cash(low-limit)+'.';
+  if(limit<high)return 'Your budget falls within the range. The high estimate is '+cash(high-limit)+' over budget.';
+  if(limit===high)return 'The high estimate matches your budget exactly.';
+  return 'The high estimate leaves '+cash(limit-high)+' in your budget.';
+}
+
+export function smallerPlan(plan,feature){
+  const params=new URLSearchParams(plan.query);
+  params.delete(feature);
+  return estimate(params);
+}
+
 export function estimate(params) {
   const type = Object.hasOwn(projects, params.get('type')) ? params.get('type') : 'site';
   const project = projects[type];
