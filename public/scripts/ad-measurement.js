@@ -7,6 +7,8 @@
   let choice;
   try { choice = localStorage.getItem(key); } catch {}
   let loaded = false;
+  const settings = document.querySelector('[data-ad-settings]');
+  let returnToSettings = false;
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
   const denied = {ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};
@@ -29,10 +31,22 @@
     if (value === 'accepted') enable();
     else window.gtag('consent','update',denied);
     banner.hidden = true;
+    if (returnToSettings) settings?.focus?.();
+    returnToSettings = false;
   }
   banner.querySelector('[data-ad-accept]').addEventListener('click',() => choose('accepted'));
   banner.querySelector('[data-ad-reject]').addEventListener('click',() => choose('rejected'));
-  document.querySelector('[data-ad-settings]')?.addEventListener('click',() => { banner.hidden = false; });
+  settings?.addEventListener('click',() => {
+    returnToSettings = true;
+    banner.hidden = false;
+    banner.querySelector('a')?.focus?.();
+  });
+  banner.addEventListener?.('keydown',event => {
+    if (event.key !== 'Escape') return;
+    banner.hidden = true;
+    settings?.focus?.();
+    returnToSettings = false;
+  });
   if (choice === 'accepted') enable();
   banner.hidden = choice === 'accepted' || choice === 'rejected';
   // Only the successful server response emits this event. No form values are shared.

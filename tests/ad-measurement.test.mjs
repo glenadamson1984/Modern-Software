@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../public/scripts/ad-measurement.js',import.m
 function setup(stored){
  const handlers={},events={},scripts=[],storage=new Map(stored?[['modern-software-ad-consent-v1',stored]]:[]);
  const control=name=>({addEventListener:(_,fn)=>{handlers[name]=fn}});
- const banner={hidden:true,querySelector:control};
+ const banner={hidden:true,querySelector:control,addEventListener:(name,fn)=>events[name]=fn};
  const document={querySelector:s=>s==='[data-ad-consent]'?banner:control(s),createElement:()=>({}),head:{appendChild:s=>scripts.push(s)}};
  const window={addEventListener:(name,fn)=>events[name]=fn};
  vm.runInNewContext(source,{window,document,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},Date});
@@ -27,4 +27,15 @@ test('acceptance loads one tag; only successful enquiries produce conversion eve
 });
 test('returning rejection remains blocked and returning acceptance restores measurement',()=>{
  assert.equal(setup('rejected').scripts.length,0);const accepted=setup('accepted');assert.equal(accepted.scripts.length,1);assert.equal(accepted.banner.hidden,true);
+});
+test('dismissing preferences leaves consent unchanged',()=>{
+ for(const choice of [undefined,'accepted','rejected']){
+   const c=setup(choice);
+   c.handlers['[data-ad-settings]']();
+   assert.equal(c.banner.hidden,false);
+   c.events.keydown({key:'Escape'});
+   assert.equal(c.banner.hidden,true);
+   c.events['modern-software:enquiry-sent']();
+   assert.equal(c.conversions().length,choice==='accepted'?1:0);
+ }
 });
