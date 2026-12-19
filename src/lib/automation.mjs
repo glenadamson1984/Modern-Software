@@ -1,0 +1,37 @@
+export const fields = [
+  ['hours','Team hours per week on this task',10,0,10000,0.25],
+  ['weeks','Working weeks per year',48,1,52,1],
+  ['hourly','Cost per staff hour (£)',25,0,1000,0.01],
+  ['percent','Time you could remove (%)',60,0,100,1],
+  ['setup','One-off setup cost (£)',3000,0,10000000,0.01],
+  ['monthly','Monthly running costs (£)',50,0,1000000,0.01]
+];
+
+export function savings(params) {
+  const inputs={};
+  const query=new URLSearchParams();
+  for(const [key,,fallback,min,max,step] of fields){
+    const raw=params.get(key);
+    const value=Number(raw);
+    const units=value/step;
+    const valid=raw?.trim() && Number.isFinite(value) && value>=min && value<=max &&
+      Math.abs(units-Math.round(units))<0.000001;
+    inputs[key]=valid?value:fallback;
+    query.set(key,String(inputs[key]));
+  }
+  const {hours,weeks,hourly,percent,setup,monthly}=inputs;
+  const saved=hours*weeks*percent/100;
+  const gross=saved*hourly;
+  const annual=gross-monthly*12;
+  const first=annual-setup;
+  const months=annual>0?12*setup/annual:null;
+  const amount=n=>n.toLocaleString('en-GB',{maximumFractionDigits:2});
+  const pounds=n=>n.toLocaleString('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:2,minimumFractionDigits:0});
+  const summary=[
+    'Team time of '+hours+' hours a week over '+weeks+' weeks at '+pounds(hourly)+'/hour.',
+    'Removing '+percent+'% would free '+amount(saved)+' hours a year, valued at '+pounds(gross)+'.',
+    'Setup '+pounds(setup)+' plus '+pounds(monthly)+'/month.',
+    'Estimated first-year value after costs '+pounds(first)+'.'
+  ].join(' ');
+  return {inputs,query,saved,gross,annual,first,months,summary,amount,pounds};
+}

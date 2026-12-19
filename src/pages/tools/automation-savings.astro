@@ -1,0 +1,120 @@
+---
+import Base from '../../layouts/Base.astro';
+import {fields} from '../../lib/automation.mjs';
+---
+<Base title="Business Automation Savings & Payback Calculator UK" description="Estimate how many hours automation could free up, what that time is worth and when setup costs could be recovered. Free calculator with UK pound figures.">
+  <article class="wrap savings">
+    <a class="eyebrow" href="/tools">← FREE TOOLS</a>
+    <h1>Is it worth <em>automating?</em></h1>
+    <p>Pick one task your team repeats. Estimate how much time you could get back and compare its value with the cost of building and running the software.</p>
+    <noscript>Enable JavaScript to adjust the figures or read the worked example below.</noscript>
+    <div class="examples">
+      <button data-plan="">Copying orders</button>
+      <button data-plan="hours=4&weeks=52&hourly=18&percent=50&setup=900&monthly=25">Booking reminders</button>
+      <button data-plan="hours=24&weeks=50&hourly=32&percent=75&setup=12000&monthly=250">Warehouse reports</button>
+    </div>
+    <div class="grid">
+      <form id="inputs">
+        <h2>Your assumptions</h2>
+        {fields.map(([key,label,value,min,max,step])=>
+          <label><span>{label}</span><input type="number" name={key} {value} {min} {max} {step} required/></label>)}
+        <p>Use the total hours across the whole team. Include training in setup costs and subscriptions in running costs.</p>
+      </form>
+      <aside>
+        <span class="eyebrow">FIRST YEAR / TIME VALUE LESS COSTS</span>
+        <div aria-live="polite" aria-atomic="true">
+          <strong id="first"></strong>
+          <p id="saved"></p>
+        </div>
+        <div id="result">
+          <div class="row">Value of time freed <b id="gross"></b></div><div class="bar"><i id="gain"></i></div>
+          <div class="row">First-year costs <b id="cost"></b></div><div class="bar"><i id="expense"></i></div>
+          <div class="row">Annual value after year one <b id="annual"></b></div>
+          <div class="row">Estimated payback <b id="months"></b></div>
+          <p id="tip"></p>
+          <p>Time saved only becomes cash savings if actual spending falls. This model assumes steady use from day one.</p>
+          <a id="review" class="button" href="/contact">Discuss this workflow with Glen ↗</a>
+          <button id="copy">Copy scenario link</button>
+          <input id="fallback" aria-label="Copy scenario link" readonly hidden/>
+          <small role="status" id="status"></small>
+        </div>
+      </aside>
+    </div>
+    <section>
+      <h2>Worked example: copying sales orders</h2>
+      <p>Suppose two people each spend five hours a week copying orders into a stock system. Across 48 weeks that’s 480 hours. If an integration handles 60% of the work, it frees 288 hours. At £25 per hour that time is worth £7,200.</p>
+      <p>Subtract £600 in annual running costs and £3,000 for setup. The first year returns £3,600 in time value after costs. At £550 a month after running costs, the setup pays back in about 5.5 months.</p>
+      <h2>What should you measure first?</h2>
+      <p>Time a week of real orders. Separate predictable steps from exceptions such as damaged stock or missing references. Keep a person responsible for exceptions and model only the time spent on steps the software can reliably handle.</p>
+      <p>See <a href="/work/loweconex">Glen’s work on the LoweConex operations platform</a>, explore <a href="/software-development-northern-ireland">bespoke software</a> or <a href="/tools/cost-calculator#type=web&sync=1">estimate the cost of a connected web application</a>.</p>
+    </section>
+  </article>
+</Base>
+<script>
+  import {savings} from '../../lib/automation.mjs';
+  const el=(id:string)=>document.getElementById(id)!;
+  const form=el('inputs') as HTMLFormElement;
+  const link=el('review') as HTMLAnchorElement;
+  const fallback=el('fallback') as HTMLInputElement;
+  let share='';
+  function render(){
+    fallback.hidden=true;
+    el('status').textContent='';
+    const invalid=form.querySelector<HTMLInputElement>('input:invalid');
+    el('result').hidden=!!invalid;
+    if(invalid){
+      el('first').textContent='Check your figures';
+      el('saved').textContent=invalid.validationMessage;
+      return;
+    }
+    const params=new URLSearchParams();
+    new FormData(form).forEach((v,k)=>params.set(k,String(v)));
+    const p=savings(params);
+    const cost=p.inputs.setup+12*p.inputs.monthly;
+    const scale=Math.max(cost,p.gross,0.01);
+    el('first').textContent=p.pounds(p.first);
+    el('saved').textContent=p.amount(p.saved)+' hours freed each year';
+    el('gross').textContent=p.pounds(p.gross);
+    el('cost').textContent=p.pounds(cost);
+    el('gain').style.width=(100*p.gross/scale)+'%';
+    el('expense').style.width=(100*cost/scale)+'%';
+    el('annual').textContent=p.pounds(p.annual);
+    el('months').textContent=p.months===null?'No surplus':p.months===0?'No setup cost':p.months<0.1?'Under 0.1 months':p.months.toFixed(1)+' months';
+    el('tip').textContent=p.annual<=0?'Running costs equal or exceed the time value. Try a smaller workflow or a cheaper existing tool first.':p.first<0?'Setup takes longer than a year to recover. Try a pilot with one team before a wider rollout.':'Try halving the percentage saved. Does the project still make sense?';
+    link.href='/contact?service=Bespoke%20software#automation&'+p.query;
+    share=location.origin+location.pathname+'#'+p.query;
+  }
+  function fill(raw:string){
+    const p=savings(new URLSearchParams(raw));
+    for(const [key,v] of Object.entries(p.inputs)) (form.elements.namedItem(key) as HTMLInputElement).value=String(v);
+    render();
+  }
+  form.onsubmit=e=>e.preventDefault();
+  form.oninput=()=>{history.replaceState(null,'',location.pathname);render()};
+  document.querySelectorAll<HTMLButtonElement>('[data-plan]').forEach(b=>b.onclick=()=>{
+    const plan=b.dataset.plan!;
+    history.replaceState(null,'',location.pathname+(plan?'#'+plan:''));
+    fill(plan);
+  });
+  el('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(share);el('status').textContent='Copied with your six assumptions.'}
+    catch{fallback.hidden=false;fallback.value=share;fallback.select();el('status').textContent='Copy the selected link.'}
+  };
+  addEventListener('hashchange',()=>fill(location.hash.slice(1)));
+  fill(location.hash.slice(1));
+</script>
+<style>
+  .savings{padding-block:54px 90px}.savings h1{font-size:clamp(38px,5vw,72px);margin:22px 0}.savings>p,section{max-width:740px}
+  .examples{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0}
+  button{cursor:pointer;padding:13px 16px;border-radius:8px;font:inherit;font-size:14px;color:var(--mint);background:var(--panel);border:1px solid #52665c}button:hover{border-color:var(--mint)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,68px)}
+  form,aside{min-width:0}form{padding-block:20px}h2{font-size:clamp(24px,3vw,36px);margin-bottom:24px}
+  label,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px;color:var(--ink);margin:0;padding:12px 0}
+  label{border-top:1px solid var(--line)}label span{flex:1 1 135px}input{font-size:16px;background:#222c27;border:1px solid #63796c;border-radius:7px;padding:12px;width:120px;color:var(--ink)}input:invalid{border-color:var(--pink)}
+  aside{padding:clamp(18px,3vw,42px);background:linear-gradient(130deg,#254036,#1f2824);border:1px solid #456153;border-radius:20px;overflow-wrap:anywhere}
+  #first{display:block;font-size:clamp(30px,4.2vw,62px);letter-spacing:-.05em;color:var(--mint);margin-top:16px}
+  .grid p{font-size:14px;margin:12px 0 18px;color:#c9d7ce}
+  .bar{height:10px;border-radius:8px;background:#12221b;margin-bottom:12px;overflow:hidden}.bar i{display:block;background:var(--mint);height:100%}#expense{background:var(--pink)}
+  #copy{margin:10px 0;display:block}#fallback{width:100%}section h2{margin-top:50px}section p{margin-bottom:18px}section a{color:var(--mint);text-decoration:underline}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}form{padding:0}.examples{gap:6px}.examples button{padding:12px;font-size:13px}}
+</style>
