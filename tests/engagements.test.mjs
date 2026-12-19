@@ -10,6 +10,9 @@ test('company accounts separate product workflows from the individual engagement
     assert.equal((html.match(/<li[ >]/g)||[]).length>=3,true);
     assert.ok(html.includes('GLEN’S CONTRIBUTION'));
     assert.ok(html.includes('HOW THE SOFTWARE WORKS'));
+    assert.match(html,/fictional data/);
+    assert.equal((html.match(/data-action="/g)||[]).length,3);
+    assert.match(html,/href="#walkthrough"/);
   }
   const portal=page('work/terraquest/');
   assert.match(portal,/replace the existing Northern Ireland Planning Portal/);

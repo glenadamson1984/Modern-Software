@@ -3,6 +3,7 @@ import {Image} from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import {work} from '../../data/site.mjs';
 import {engagements} from '../../data/engagements.mjs';
+import Workflow from '../../components/modern/Workflow.astro';
 export function getStaticPaths(){
   return work.map(item=>({params:{slug:item.slug},props:{item}}));
 }
@@ -15,6 +16,7 @@ const story=engagements[item.slug];
     <h1>{story.product}<span class="pink">.</span></h1>
     <p>{item.intro}</p>
     <div class="tags">{item.stack.map(tag=><span>{tag}</span>)}</div>
+    <a class="text-link" href="#walkthrough">Try the interactive example ↓</a>
   </section>
   <figure class="case-image wrap">
     <Image src={item.optimized} format="webp" quality={85} alt={item.alt} width="1200" height="750"/>
@@ -24,6 +26,7 @@ const story=engagements[item.slug];
     <div><span class="eyebrow">THE PROJECT</span><h2>{item.title}</h2><p>{item.context}</p></div>
     <div><span class="eyebrow">GLEN’S CONTRIBUTION</span><h2>{item.role}</h2><p>{item.contribution}</p></div>
   </section>
+  <Workflow slug={item.slug}/>
   <section class="wrap story">
     <div class="lead">
       <span class="eyebrow">HOW THE SOFTWARE WORKS</span>
