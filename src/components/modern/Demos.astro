@@ -3,7 +3,7 @@ import {Image} from 'astro:assets';
 import studio from '../../assets/salon-studio.png';
 import Pizza from './Pizza.astro';
 import RouteMap from './RouteMap.astro';
-const {preview=false}=Astro.props;
+const {preview=false,featured=[]}=Astro.props;
 const groups=[
   {label:'All demos',sectors:[]},
   {label:'Bookings & orders',sectors:['SALON WEBSITE','APPOINTMENTS','FOOD DELIVERY']},
@@ -23,14 +23,14 @@ const demos=[
 ---
 <section class="wrap demos" aria-label="Interactive software demos">
   <div class="section-top"><span class="eyebrow">INTERACTIVE DEMOS / FICTIONAL DATA</span>
-    {preview && <a class="text-link" href="/demos">Explore all {demos.length} demos ↗</a>}
+    {(preview || featured.length>0) && <a class="text-link" href="/demos">Explore all {demos.length} demos ↗</a>}
   </div>
-  {!preview && <div class="filters" hidden role="group" aria-label="Filter demos by task">
+  {!preview && !featured.length && <div class="filters" hidden role="group" aria-label="Filter demos by task">
     {groups.map((group,i)=><button data-group={i} aria-pressed={i===0?'true':'false'}>{group.label}</button>)}
     <span role="status">{demos.length} demos</span>
   </div>}
   <div class="cards">
-    {(preview?demos.slice(0,4):demos).map(d=><a href={d.url} data-category={groups.findIndex(g=>g.sectors.includes(d.sector))}>
+    {(featured.length?demos.filter(d=>featured.includes(d.url)):preview?demos.slice(0,4):demos).map(d=><a href={d.url} data-category={groups.findIndex(g=>g.sectors.includes(d.sector))}>
       {d.pizza?<div class="slice"><div><Pizza/></div></div>:d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
         d.driver?<div class="route-preview" aria-hidden="true"><RouteMap/><strong>◉ Round &nbsp; / &nbsp; Morning run</strong></div>:
         d.forecast?<div class="chart" aria-hidden="true"><span>MONTH-END CASH</span><div>{[36,44,55,68,83,100].map(h=><i style={'height:'+h+'%'}/>)}</div></div>:

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Demos from './Demos.astro';
 import {site} from '../../data/site.mjs';
 const {service}=Astro.props;
 const website=service.slug==='website-design-northern-ireland';
@@ -35,6 +36,7 @@ const content=website?{
       <div class="form-trap" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"/></label></div><p class="form-privacy">We’ll use these details to reply. You won’t be added to a marketing list. <a href="/privacy">Privacy information</a>.</p><button class="button" type="submit">{content.button}</button><p id="service-form-status" role="status" aria-live="polite"></p><p class="direct">Prefer email? <a href={'mailto:'+site.email}>{site.email}</a></p>
     </form>
   </section>
+  <Demos featured={website?['/demos/salon','/demos/pizza']:['/demos/jobs','/demos/crm']}/>
   <section class="service-details wrap"><span class="eyebrow">{website?'DESIGNED TO WORK FOR YOUR BUSINESS':'BUILT AROUND REAL WORK'}</span><h2>{content.evidence}</h2><div class="three-grid">{content.cards.map(([title,text])=><article class="detail-card"><h3>{title}</h3><p>{text}</p></article>)}</div></section>
   {!website&&<section class="service-work wrap"><span class="eyebrow">EXPERIENCE BEHIND THE CONVERSATION</span><h2>Engineering alongside real product teams.</h2><p>Glen’s consultancy engagements include frontend delivery and connected business systems. Explore the role and contribution behind each project.</p><div class="work-links"><a href="/work/loweconex">LoweConex ↗</a><a href="/work/sensoteq">Sensoteq ↗</a><a href="/work/terraquest">TerraQuest ↗</a></div></section>}
   <section class="service-process wrap"><div><span class="eyebrow">A PRACTICAL FIRST STEP</span><h2>Start with the problem.<br/>Agree the next step.</h2><p>{content.process}</p><p>Based in Portadown, working across Northern Ireland and the UK. Client meetings at CIDO Craigavon are available by appointment.</p><a href={site.personal+'/about'}>Meet Glen and explore his background ↗</a></div><div class="questions">{content.faqs.map(([question,answer])=><details><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
