@@ -1,0 +1,124 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Trades quote builder & job management demo" description="Try a sample plumbing job from quote to completion. Calculate labour and parts, schedule the work, assign a tradesperson and finish the job.">
+  <section class="wrap intro">
+    <a href="/demos" class="eyebrow">← ALL DEMOS</a>
+    <h1>Modern <em>Jobs.</em></h1>
+    <p>Run a sample repair from first estimate to sign-off. This demo uses fictional data. Nothing is booked, sent or charged. Refreshing clears the job.</p>
+  </section>
+  <article class="wrap desk">
+    <header><strong>FIELDWORK &nbsp; / &nbsp; 024</strong><button id="reset">Reset demo ↺</button></header>
+    <div class="board">
+      <div class="work">
+        <div id="state" role="status">Draft quote</div>
+        <h2>Replace a kitchen tap</h2>
+        <p>Oak Lane Café · Portadown</p>
+        <noscript>Enable JavaScript to try this interactive demo.</noscript>
+        <form id="job">
+          <fieldset id="pricing">
+            <legend>01 &nbsp; Price the repair</legend>
+            <label>Labour hours<input name="hours" type="number" value="3" min="0.25" max="80" step="0.25" required/></label>
+            <label>Hourly rate (£)<input name="rate" type="number" value="55" min="1" max="1000" step="0.01" required/></label>
+            <label>Parts and materials (£)<input name="parts" type="number" value="70" min="0" max="100000" step="0.01" required/></label>
+          </fieldset>
+          <fieldset hidden disabled id="schedule">
+            <legend>02 &nbsp; Schedule the visit</legend>
+            <label>Assign an engineer<select name="engineer" required><option value="">Choose a name</option><option>Aoife Quinn</option><option>Callum Bell</option></select></label>
+            <label>Visit date<input type="date" name="date" required/></label>
+            <label>Start time<input type="time" name="time" required value="09:30"/></label>
+          </fieldset>
+          <fieldset hidden disabled id="finish">
+            <legend>03 &nbsp; Check the repair</legend>
+            <label class="check"><input type="checkbox" required/>New tap fitted</label>
+            <label class="check"><input type="checkbox" required/>Connections checked for leaks</label>
+          </fieldset>
+          <p id="done" hidden>The engineer has signed off both checks. The final job record keeps the original quote and appointment together.</p>
+          <div class="buttons"><button id="advance" type="submit">Accept quote &amp; create job →</button><button id="back" type="button" hidden>Edit quote</button></div>
+        </form>
+      </div>
+      <aside>
+        <h3 id="record">Quote Q-024</h3>
+        <div class="line">Labour <b id="labour"></b></div>
+        <div class="line">Materials <b id="materials"></b></div>
+        <div class="line total">Total <strong id="total" aria-live="polite"></strong></div>
+        <small>Illustrative amounts, excluding VAT.</small>
+        <ol><li>Price agreed</li><li>Visit scheduled</li><li>Repair complete</li></ol>
+        <div id="visit"></div>
+      </aside>
+    </div>
+  </article>
+  <section class="wrap follow">
+    <h2>Still copying quotes into a diary?</h2>
+    <p>Tell Glen how work gets from a customer call to your engineers today. We can look at a shared job board, mobile checklists or a connection to your invoicing system.</p>
+    <div class="actions"><a class="button" href="/contact?service=Bespoke%20software">Discuss a job system ↗</a><a class="text-link" href="/tools/automation-savings">Estimate the time saved →</a></div>
+  </section>
+</Base>
+<script>
+  import {priceJob,money} from '../../lib/jobs.mjs';
+  const el=(key:string)=>document.getElementById(key)!;
+  const form=el('job') as HTMLFormElement;
+  const input=(key:string)=>form.elements.namedItem(key) as HTMLInputElement;
+  const groups=[...form.querySelectorAll('fieldset')];
+  const today=new Date();
+  const localDate=(day:Date)=>[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
+  const tomorrow=new Date(today);
+  tomorrow.setDate(today.getDate()+1);
+  input('date').min=localDate(today);
+  input('date').defaultValue=localDate(tomorrow);
+  let step=0;
+  function calculate(){
+    const cost=priceJob(input('hours').valueAsNumber,input('rate').valueAsNumber,input('parts').valueAsNumber);
+    el('labour').textContent=cost?money(cost.labour):'—';
+    el('materials').textContent=cost?money(cost.parts):'—';
+    el('total').textContent=cost?money(cost.total):'Check figures';
+    return !!cost;
+  }
+  function render(){
+    groups.forEach((group,i)=>{group.disabled=group.hidden=i!==step});
+    el('state').textContent=['Draft quote','Quote accepted','Visit scheduled','Job complete'][step];
+    el('advance').textContent=['Accept quote & create job →','Schedule job →','Complete job ✓','Try another quote ↺'][step];
+    el('record').textContent=step?'Job J-024 · Quote Q-024':'Quote Q-024';
+    el('back').hidden=step===0||step===3;
+    el('back').textContent=step===2?'Reschedule':'Edit quote';
+    el('done').hidden=step!==3;
+    el('visit').textContent=step>=2?input('engineer').value+' · '+input('date').value.split('-').reverse().join('/')+' at '+input('time').value:'';
+    document.querySelectorAll('.desk li').forEach((row,i)=>row.classList.toggle('checked',i<step));
+    calculate();
+  }
+  function reset(){form.reset();step=0;render()}
+  el('reset').onclick=reset;
+  el('pricing').oninput=calculate;
+  el('back').onclick=()=>{step--;form.querySelectorAll<HTMLInputElement>('[type=checkbox]').forEach(box=>box.checked=false);render()};
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(step===3){reset();return}
+    if(!calculate())return;
+    step++;render();
+    if(step===3)el('state').scrollIntoView({block:'center'});
+    else groups[step].querySelector<HTMLElement>('input,select')?.focus();
+  };
+  reset();
+</script>
+<style>
+  .intro,.follow{padding-block:48px}.intro h1{font-size:clamp(42px,6vw,88px);margin:18px 0}.intro p,.follow p{max-width:690px}
+  .desk{background:#faf9f5;color:#1b2a38;border-radius:18px;overflow:hidden}
+  .desk header,.line,.desk label,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .desk header{padding:16px 5%;background:#ffb752;font-size:14px;letter-spacing:.08em}
+  .board{display:grid;grid-template-columns:1.25fr 1fr;gap:6%;padding:5%}
+  .desk h2,.follow h2{font-size:clamp(26px,3vw,40px);margin:16px 0 10px}.desk p,.desk label,.desk small{color:#425461}
+  #state{background:#d7efdf;color:#135e41;display:inline-block;padding:7px 14px;border-radius:24px;font-weight:650;font-size:14px}
+  .desk button{font:inherit;font-size:15px;cursor:pointer;color:#193246;background:none;border:0;padding:14px 0;text-decoration:underline}
+  .desk :focus-visible{outline:3px solid #2067b9;outline-offset:3px}
+  fieldset{border:none;padding:0;margin:30px 0 12px;min-width:0}legend{font-weight:650;margin-bottom:12px}
+  .desk label{font-size:16px;padding:12px 0;margin:0;border-top:1px solid #d4ddd9}
+  .desk input,.desk select{font:inherit;background:white;color:#132b3e;border:1px solid #99a8b2;padding:12px;border-radius:7px;width:168px;max-width:100%}
+  .desk label.check{justify-content:flex-start;cursor:pointer}.desk input[type=checkbox]{width:22px;height:22px;accent-color:#166249}
+  .desk #advance{background:#18364a;color:white;border-radius:7px;padding:16px 20px;text-decoration:none;font-weight:600}
+  aside{padding:clamp(20px,3vw,44px);background:white;border:1px solid #dddeda;border-radius:12px;align-self:start}
+  aside h3{font-size:21px;margin:0 0 24px}.line{padding:12px 0;font-size:16px}.total{margin-top:8px;border-top:2px solid #203441;font-size:23px}
+  ol{list-style:none;padding:0;margin:28px 0 0}li{padding:10px 0;color:#52636e}li:before{content:'○';margin-right:12px}.checked{color:#126649;font-weight:650}.checked:before{content:'✓'}
+  #visit:not(:empty){padding-top:16px;border-top:1px solid #dddeda;font-weight:600;line-height:1.6;margin-top:14px}
+  #done,.follow p{margin:22px 0}.follow{padding-bottom:80px}
+  @media(max-width:800px){.board{grid-template-columns:1fr;gap:24px}.desk label:not(.check)>input,.desk select{width:100%}.desk #advance{width:100%}}
+</style>

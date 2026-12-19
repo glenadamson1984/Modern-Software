@@ -1,0 +1,35 @@
+---
+const {preview=false}=Astro.props;
+const demos=[
+  {name:'Modern Jobs',sector:'TRADES',url:'/demos/jobs',text:'Price a repair, accept the quote and assign an engineer. Follow the job through to completion.'},
+  {name:'Modern Warehouse',sector:'LOGISTICS',url:'https://modern-warehouse.vercel.app',img:'/brand/warehouse.jpg',text:'Check incoming parcels against expected deliveries and record discrepancies on a receiving dashboard.'},
+  {name:'Salon Daybook',sector:'APPOINTMENTS',url:'https://www.glenadamson.co.uk/demos/salon-ops/index.html',img:'/brand/salon.jpg',text:'Filter a stylist’s diary, check clients in and spot appointment clashes before they happen.'}
+];
+---
+<section class="wrap demos" aria-label="Interactive software demos">
+  <div class="section-top"><span class="eyebrow">INTERACTIVE DEMOS / FICTIONAL DATA</span>
+    {preview && <a class="text-link" href="/demos">Explore the demos ↗</a>}
+  </div>
+  <div class="cards">
+    {demos.map(d=><a href={d.url}>
+      {d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
+        <div class="sample" aria-hidden="true">
+          <div><small>QUOTE / 024</small><strong>£235.00</strong><span>✓ Accepted</span></div>
+          <div><small>JOB / 024</small><strong>09:30</strong><span>● Scheduled</span></div>
+        </div>}
+      <div class="copy"><span class="eyebrow">{d.sector}</span><h2>{d.name} ↗</h2><p>{d.text}</p></div>
+    </a>)}
+  </div>
+</section>
+<style>
+  .demos{padding-block:28px 64px}.section-top{flex-wrap:wrap;gap:16px;margin-bottom:24px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .cards a{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .cards a:hover{border-color:var(--mint)}img,.sample{display:block;width:100%;height:auto;aspect-ratio:1.65;object-fit:cover;object-position:top}
+  .sample{display:flex;align-items:center;justify-content:center;gap:3%;background:#ffb752;color:#1c2b35}
+  .sample div{background:#fffdf7;width:43%;border-radius:9px;padding:5% 3%;box-shadow:0 6px 0 #804a1728}
+  .sample small{font-size:11px;font-weight:650}.sample strong{display:block;font-size:clamp(21px,2vw,32px);margin:12px 0}
+  .sample span{font-size:12px;color:#166248}.copy{padding:24px}h2{font-size:clamp(23px,2vw,32px);margin:12px 0}.copy p{font-size:15px}
+  @media(max-width:940px){.cards{grid-template-columns:1fr}.cards a{display:grid;grid-template-columns:40% 1fr;align-items:center}}
+  @media(max-width:700px){.cards a{display:block}}
+</style>
