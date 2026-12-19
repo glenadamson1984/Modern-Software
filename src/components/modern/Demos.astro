@@ -8,6 +8,7 @@ const demos=[
   {name:'Modern Jobs',sector:'TRADES',url:'/demos/jobs',text:'Price a repair, accept the quote and assign an engineer. Follow the job through to completion.'},
   {name:'Modern Warehouse',sector:'LOGISTICS',url:'https://modern-warehouse.vercel.app',img:'/brand/warehouse.jpg',text:'Check incoming parcels against expected deliveries and record discrepancies on a receiving dashboard.'},
   {name:'Slice 49',sector:'FOOD DELIVERY',url:'/demos/pizza',pizza:true,text:'Build a pizza order, compare delivery with collection and track your food from oven to door.'},
+  {name:'Northline',sector:'SALES CRM',url:'/demos/crm',crm:true,text:'Find overdue calls, plan follow-ups and see the sales pipeline change as you win a deal.'},
   {name:'Salon Daybook',sector:'APPOINTMENTS',url:'https://www.glenadamson.co.uk/demos/salon-ops/index.html',img:'/brand/salon.jpg',text:'Filter a stylist’s diary, check clients in and spot appointment clashes before they happen.'}
 ];
 ---
@@ -18,7 +19,10 @@ const demos=[
   <div class="cards">
     {(preview?demos.slice(0,4):demos).map(d=><a href={d.url}>
       {d.pizza?<div class="slice"><div><Pizza/></div></div>:d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
-        <div class="sample" aria-hidden="true">
+        d.crm?<div class="sample sales" aria-hidden="true">
+          <div><small>OPEN DEALS</small><strong>£28,000</strong><span>4 opportunities</span></div>
+          <div><small>WON</small><strong>£4,600</strong><span>1 contract</span></div>
+        </div>:<div class="sample" aria-hidden="true">
           <div><small>QUOTE / 024</small><strong>£235.00</strong><span>✓ Accepted</span></div>
           <div><small>JOB / 024</small><strong>09:30</strong><span>● Scheduled</span></div>
         </div>}
@@ -27,6 +31,7 @@ const demos=[
   </div>
 </section>
 <style>
+  .sample.sales{background:linear-gradient(120deg,#132457,#2546ad)}.sample.sales div{background:#e4edff}
   .slice{display:grid;place-items:center;aspect-ratio:1.65;background:#ae281d;overflow:hidden}.slice div{width:57%;transform:rotate(15deg)}
   .demos{padding-block:28px 64px}.section-top{flex-wrap:wrap;gap:16px;margin-bottom:24px}
   .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}

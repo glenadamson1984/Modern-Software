@@ -1,0 +1,154 @@
+---
+import Base from '../../layouts/Base.astro';
+import {sampleDeals,stages,tasks,days} from '../../lib/pipeline.mjs';
+---
+<Base title="Interactive CRM and sales pipeline demo" description="Try a sales CRM with fictional accounts. Find overdue calls, plan follow-ups, revise quotes and see how closing deals changes your sales pipeline.">
+  <div class="wrap crm-links"><a href="/demos">← All demos</a><span>Fictional accounts · No messages sent</span></div>
+  <article class="wrap crm">
+    <div class="crm-top">
+      <div class="line"><strong>◈ &nbsp;Northline &nbsp; / &nbsp; Sales desk</strong><button id="reset">Reset demo</button></div>
+      <h1>Sales pipeline</h1>
+      <p>Start with Bann Joinery. Log the overdue call, then schedule a visit or mark the deal as won.</p>
+      <div class="totals" aria-live="polite">
+        <div>Open deals<b id="open"></b></div><div>Won<b id="won"></b></div><div>Due or overdue<b id="due"></b></div>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to try the sales desk.</noscript>
+    <div class="workspace">
+      <section>
+        <h2 id="accounts" tabindex="-1">Accounts</h2>
+        <div class="filters">{['All','Due now','Open','Closed'].map(f=><button data-filter={f}>{f}</button>)}</div>
+        {sampleDeals().map((deal,i)=><button data-deal={i}>
+          <span class="line"><strong>{deal.name}</strong><b></b></span>
+          <span class="info"></span>
+        </button>)}
+        <p id="empty" hidden>All caught up. Choose All to review your accounts.</p>
+      </section>
+      <section class="record">
+        <a href="#accounts">↑ Accounts</a>
+        <h2 tabindex="-1" id="customer"></h2>
+        <p id="project"></p>
+        <div id="current"></div>
+        <form id="deal-form">
+          <div class="pair">
+            <label>Stage<select id="stage">{stages.map(s=><option>{s}</option>)}</select></label>
+            <label>Value (£)<input id="amount" type="number" min="1" max="999999" required/></label>
+          </div>
+          <label id="complete-row"><input id="complete" type="checkbox"/> Log current follow-up as done</label>
+          <div class="pair" id="plan">
+            <label>Next action<select id="task">{tasks.map(t=><option>{t}</option>)}</select></label>
+            <label>Due<select id="day">{days.map((d,i)=><option value={i}>{d}</option>)}</select></label>
+          </div>
+          <button id="save">Save changes</button>
+        </form>
+        <p id="feedback" role="status"></p>
+        <h3>Account history</h3>
+        <ol id="history"></ol>
+      </section>
+    </div>
+  </article>
+  <div class="wrap crm-links"><a class="button" href="/contact?service=Bespoke%20software">Discuss a CRM for your business ↗</a><a href="/tools/automation-savings">Estimate admin time saved →</a></div>
+</Base>
+<script>
+ import {sampleDeals,stats,due,closed,updateDeal,pounds,days} from '../../lib/pipeline.mjs';
+ const el=(key:string)=>document.getElementById(key)!;
+ const field=(key:string)=>el(key) as HTMLInputElement;
+ const buttons=document.querySelectorAll<HTMLButtonElement>('[data-deal]');
+ const filters=document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+ let data=sampleDeals(),selected=0,filter='All';
+ function matches(d:ReturnType<typeof sampleDeals>[number]){
+   return filter==='All'||(filter==='Due now'?due(d):filter==='Closed'?closed(d):!closed(d));
+ }
+ function list(){
+   const summary=stats(data);
+   el('open').textContent=pounds(summary.open);
+   el('won').textContent=pounds(summary.won);
+   el('due').textContent=String(summary.due);
+   filters.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
+   buttons.forEach((b,i)=>{
+     const d=data[i];
+     b.hidden=!matches(d);
+     b.setAttribute('aria-pressed',String(selected===i));
+     b.querySelector('b')!.textContent=pounds(d.value);
+     b.querySelector('.info')!.textContent=d.stage+(closed(d)?'':' · '+d.task+' · '+(d.day===0?'Overdue':days[d.day]));
+     b.classList.toggle('urgent',due(d));
+   });
+   el('empty').hidden=data.some(matches);
+ }
+ function plan(){
+   el('plan').hidden=closed({stage:field('stage').value});
+ }
+ function show(){
+   const d=data[selected];
+   el('customer').textContent=d.name;
+   el('project').textContent=d.contact+' · '+d.project;
+   el('current').textContent=closed(d)?'Closed · '+d.stage:'Current follow-up · '+d.task+' · '+days[d.day];
+   field('stage').value=d.stage;
+   field('amount').value=String(d.value);
+   field('task').value=d.task;
+   field('day').value=String(closed(d)?2:d.day);
+   field('complete').checked=false;
+   el('complete-row').hidden=closed(d);
+   el('feedback').textContent='';
+   el('history').replaceChildren(...d.history.map((entry:string)=>{
+     const li=document.createElement('li');li.textContent=entry;return li;
+   }));
+   plan();list();
+ }
+ field('stage').onchange=plan;
+ field('complete').onchange=()=>{
+   const d=data[selected];
+   if(field('complete').checked && Number(field('day').value)===d.day && d.day<=1)field('day').value='2';
+ };
+ filters.forEach(b=>b.onclick=()=>{
+   filter=b.dataset.filter!;
+   list();
+ });
+ buttons.forEach((b,i)=>b.onclick=()=>{
+   selected=i;show();
+   if(matchMedia('(max-width: 850px)').matches)el('customer').focus();
+ });
+ el('deal-form').onsubmit=e=>{
+   e.preventDefault();
+   const d=data[selected];
+   const next=updateDeal(d,{stage:field('stage').value,value:field('amount').valueAsNumber,task:field('task').value,day:Number(field('day').value)},field('complete').checked);
+   data[selected]=next;
+   show();
+   el('feedback').textContent=next.history===d.history?'No changes to save.':'Saved · '+next.history[0];
+ };
+ el('reset').onclick=()=>{data=sampleDeals();selected=0;filter='All';show();el('feedback').textContent='Sample accounts restored.'};
+ show();
+</script>
+<style>
+.crm-links,.line,.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.crm-links{margin-block:28px;color:var(--mint);font-size:15px}
+.crm{background:#f4f6fe;color:#17264a;border-radius:20px;overflow:hidden;--blue:#2245ad}
+.crm-top{padding:4% 5%;background:linear-gradient(120deg,#132457,#2546ad);color:white}
+.crm h1{font-size:clamp(36px,5vw,72px);letter-spacing:-.055em;margin:30px 0 10px}
+.crm p{color:inherit;font-size:16px;line-height:1.5;margin:8px 0 18px}
+.crm button,.crm select,.crm input{border:1px solid #bac6df;border-radius:9px;background:white;color:inherit;font:inherit;font-size:15px;padding:12px;min-height:44px;cursor:pointer}
+.crm button:hover{border-color:#5672da;background:#e4ecff}.crm button[aria-pressed=true],#save{background:var(--blue);color:white}
+#reset{background:transparent;font-size:14px}
+.totals{display:flex;gap:7%;flex-wrap:wrap;row-gap:16px;color:#dce8ff;font-size:14px;margin-top:32px}
+.totals b{display:block;color:#9cf3d9;font-size:clamp(26px,3.3vw,44px);letter-spacing:-.04em;margin-top:4px;font-variant-numeric:tabular-nums}
+.workspace{display:grid;grid-template-columns:44% 56%}
+.workspace section{padding:clamp(18px,3.5vw,54px);min-width:0}
+.crm h2{font-size:30px;letter-spacing:-.035em;margin:0 0 12px;scroll-margin-top:110px}
+.filters{justify-content:start;gap:5px;margin-bottom:20px}.filters button{padding:8px 10px}
+.crm [data-deal]{text-align:left;width:100%;margin-bottom:9px;padding:18px}
+.crm [data-deal][aria-pressed=true]{background:#e3ebff;color:#142c79;border:2px solid var(--blue);padding:17px}
+.info{display:block;font-size:14px;margin-top:9px;line-height:1.4}.urgent .info{color:#993810}
+.record{background:white}.record a{display:none}.record h3{font-size:19px;margin:24px 0 0}
+#current{background:#ddf5ef;color:#164f46;padding:14px;border-radius:8px;line-height:1.45}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.crm label{font-size:14px;font-weight:600;min-width:0}
+.crm select,#amount{display:block;margin-top:6px;width:100%;font-size:16px}
+#complete-row{display:flex;gap:10px;align-items:center;cursor:pointer}
+#complete{width:21px;height:21px;min-height:0;accent-color:var(--blue)}
+#save{width:100%;font-weight:bold;margin-top:9px}#save:hover{background:#132457}
+#feedback{color:#11634c}.record ol{padding-left:20px;font-size:15px;line-height:1.65}
+.crm :focus-visible{outline:3px solid #e07d18;outline-offset:2px}
+.crm [hidden],#complete-row[hidden]{display:none}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.record a{display:inline-block;color:var(--blue);margin-bottom:18px}.crm-top{padding:24px 6%}}
+@media(max-width:500px){.pair{grid-template-columns:1fr}.crm [data-deal]{padding:14px}.crm [data-deal][aria-pressed=true]{padding:13px}}
+</style>
