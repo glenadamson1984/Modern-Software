@@ -6,15 +6,16 @@ const { full = false } = Astro.props;
     <div class="oc-copy">
       <small>Online darts across Ireland · Free pre-season · 18+</small>
       <h2>Oche<span>Crew</span></h2>
-      <p>OcheCrew is a free online darts league for adults across all 32 counties of Ireland. Players choose a county, set their availability and arrange 501 matches from home.</p>
-      {full && <p>For approved players, weekly pairings suggest up to three times when both players are free. The match room keeps a shared score across multiple legs. Both players confirm each result, and optional webcam play is in beta.</p>}
+      <p>OcheCrew helps adults across Ireland’s 32 counties arrange online 501 matches. Players join individually, set their availability and play a welcome leg to qualify for weekly pairings.</p>
+      {full && <p>The Introduction League suggests up to three times when both players are free. Players can discuss alternatives in private chat and reschedule within the same week.</p>}
+      {full && <p>The browser match room shares scores in real time, with optional webcam play in beta. Both players confirm the result before it appears in their weekly records. Friendlies stay separate.</p>}
       {full && <p>The free scorer, checkout calculator and practice challenges work without an account.</p>}
       <div class="oc-actions">
         <a href="https://ochecrew.ie/">Visit OcheCrew ↗</a>
         {full ? <a href="https://ochecrew.ie/darts-practice.html">Try the county challenge ↗</a> : <a href="/portfolio#ochecrew">View screenshots →</a>}
       </div>
     </div>
-    <a class="oc-shot" href="/ochecrew-league.jpg" aria-label="View full screenshot of the OcheCrew homepage"><img src="/ochecrew-league.jpg" width="1200" height="800" loading="lazy" alt="OcheCrew homepage with sample league fixtures and registration for all 32 counties"/></a>
+    <a class="oc-shot" href="/ochecrew-league.jpg" aria-label="View full screenshot of the OcheCrew homepage"><img src="/ochecrew-league.jpg" width="1200" height="700" loading="lazy" alt="OcheCrew homepage with sample league fixtures and registration for all 32 counties"/></a>
   </div>
   {full && <div class="oc-gallery">
     <h3>Inside OcheCrew</h3>
