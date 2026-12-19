@@ -1,0 +1,23 @@
+---
+const {kind=1}=Astro.props;
+const angles=[0,60,120,180,240,300];
+---
+<svg viewBox="-110 -110 220 220" aria-hidden="true" focusable="false">
+  <circle cy="6" r="100" fill="#4b140c" opacity=".35"/>
+  <circle r="99" fill="#f6b04a" stroke="#9b401a" stroke-width="3"/>
+  <circle r="86" fill={kind===3?'#e28421':'#c83113'}/>
+  {angles.map((a,i)=><g transform={'rotate('+a+')'}>
+    <path fill="#ffdc86" d="M0 1L-40 -66Q-33 -83 -19 -76T7 -80Q29 -85 40 -66Z"/>
+    <path d="M-30 -87q7 -5 13 -3m17 -2l4 1" stroke="#b45721" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <ellipse cx="24" cy="-50" rx="8" ry="11" fill="#fff0b4"/>
+    {kind===0?<path d="M-28 -68Q-2 -29 17 -65Q-3 -10 -28 -68" fill="#fff5c7" stroke="#a62d15" stroke-width="3"/>:
+    kind!==3&&<g>
+      <circle cx="-10" cy="-59" r="16" fill={kind===1?'#a7210d':'#fc4930'} stroke="#d94317" stroke-width="3"/>
+      <path d="M-16 -64l4 3m5 7l4 2" stroke="#feaf76" stroke-width="3"/>
+      {i%2===0&&<circle cy="-24" r="14" fill={kind===1?'#c02f11':'#fff6d6'}/>}
+    </g>}
+    <path d="M15 -32Q5 -50 29 -40Q28 -28 15 -32" fill="#376322"/>
+    <path d="M-28 -41l3 -3m5 10l3 2m22 -47l4 4" stroke="#67852c" stroke-width="4"/>
+  </g>)}
+</svg>
+<style>svg{display:block;width:100%;height:auto}</style>

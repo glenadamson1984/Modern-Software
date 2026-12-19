@@ -1,11 +1,13 @@
 ---
 import {Image} from 'astro:assets';
 import studio from '../../assets/salon-studio.png';
+import Pizza from './Pizza.astro';
 const {preview=false}=Astro.props;
 const demos=[
   {name:'Rowan & Rose',sector:'SALON WEBSITE',url:'/demos/salon',studio:true,text:'Choose a treatment and stylist, find a free appointment and move the booking to another day.'},
   {name:'Modern Jobs',sector:'TRADES',url:'/demos/jobs',text:'Price a repair, accept the quote and assign an engineer. Follow the job through to completion.'},
   {name:'Modern Warehouse',sector:'LOGISTICS',url:'https://modern-warehouse.vercel.app',img:'/brand/warehouse.jpg',text:'Check incoming parcels against expected deliveries and record discrepancies on a receiving dashboard.'},
+  {name:'Slice 49',sector:'FOOD DELIVERY',url:'/demos/pizza',pizza:true,text:'Build a pizza order, compare delivery with collection and track your food from oven to door.'},
   {name:'Salon Daybook',sector:'APPOINTMENTS',url:'https://www.glenadamson.co.uk/demos/salon-ops/index.html',img:'/brand/salon.jpg',text:'Filter a stylist’s diary, check clients in and spot appointment clashes before they happen.'}
 ];
 ---
@@ -14,8 +16,8 @@ const demos=[
     {preview && <a class="text-link" href="/demos">Explore the demos ↗</a>}
   </div>
   <div class="cards">
-    {demos.map(d=><a href={d.url}>
-      {d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
+    {(preview?demos.slice(0,4):demos).map(d=><a href={d.url}>
+      {d.pizza?<div class="slice"><div><Pizza/></div></div>:d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
         <div class="sample" aria-hidden="true">
           <div><small>QUOTE / 024</small><strong>£235.00</strong><span>✓ Accepted</span></div>
           <div><small>JOB / 024</small><strong>09:30</strong><span>● Scheduled</span></div>
@@ -25,6 +27,7 @@ const demos=[
   </div>
 </section>
 <style>
+  .slice{display:grid;place-items:center;aspect-ratio:1.65;background:#ae281d;overflow:hidden}.slice div{width:57%;transform:rotate(15deg)}
   .demos{padding-block:28px 64px}.section-top{flex-wrap:wrap;gap:16px;margin-bottom:24px}
   .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
   .cards a{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
