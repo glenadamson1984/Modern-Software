@@ -5,3 +5,11 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.will-reveal{opacity:1;transform:none}}
 
 @media(max-width:370px){.service-grid{grid-template-columns:minmax(0,1fr)}}
+
+@media(min-width:961px){.work-grid.engagements{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:960px){.work-grid.engagements{grid-template-columns:1fr}}
+.engagements{padding-bottom:34px}.engagements .eyebrow{text-transform:uppercase}.case-image.wrap img{object-fit:cover;object-position:center}
+.engagements .work-image{padding:0;aspect-ratio:1.6}
+.engagements .work-image img{height:100%;object-position:center}
+.engagements .work-card:hover img{transform:scale(1.035)}
+.engagements .work-image>span{font-size:9px;letter-spacing:.08em}
