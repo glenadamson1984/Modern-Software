@@ -1,0 +1,122 @@
+---
+import Base from '../../layouts/Base.astro';
+import RouteMap from '../../components/modern/RouteMap.astro';
+import {drops,outcomes} from '../../lib/route.mjs';
+---
+<Base title="Mobile delivery app demo for drivers and dispatchers" description="Try a driver’s mobile route, record a missed delivery and reconnect to update the office dashboard. Interactive browser simulation with fictional stops.">
+  <div class="wrap route-links"><a href="/demos">← All demos</a><span>Mobile app simulation · Fictional route</span></div>
+  <article class="wrap courier">
+    <div class="brief">
+      <strong>ROUND / MOBILE DELIVERY</strong>
+      <h1>One route.<br/>Two views.</h1>
+      <p>Try a delivery with no signal. Tap a stop, record what happened, then reconnect to see the office catch up. If a shop is closed, you can try again later.</p>
+      <a class="jump" href="#driver">Try the driver app ↓</a>
+    </div>
+    <div id="driver">
+      <div class="device">
+        <div class="line"><strong>◉ Round</strong><button id="network">Reconnect</button></div>
+        <p id="signal" role="status"></p>
+        <div id="route">
+          <RouteMap/>
+          <div class="line"><h2 tabindex="-1" id="round">Morning run</h2><b id="score"></b></div>
+          {drops.map((name,i)=><button class="stop"><b>{i+1}</b><span>{name}<small></small></span><span aria-hidden="true">›</span></button>)}
+          <p id="result" role="status"></p>
+        </div>
+        <div id="visit" hidden>
+          <button id="back">← Route</button>
+          <h2 id="location-name" tabindex="-1"></h2>
+          <p id="parcel"></p>
+          <h3>What happened?</h3>
+          {outcomes.map(o=><button class="outcome">{o}</button>)}
+        </div>
+      </div>
+      <noscript>Enable JavaScript to try the route.</noscript>
+    </div>
+    <section class="desk">
+      <div class="line"><h2>Office view</h2><button id="reset">Reset demo</button></div>
+      <div aria-live="polite">
+        {drops.map(d=><div class="line dispatch"><span>{d}</span><b></b></div>)}
+        <p id="updates"></p>
+      </div>
+      <details><summary>Dispatch history</summary><ol id="log"></ol></details>
+    </section>
+    <p class="note">This browser demo simulates losing signal and syncing. It uses no location data, sends nothing to a driver and resets on refresh.</p>
+  </article>
+  <div class="wrap route-links"><a class="button" href="/contact?service=Web%20%26%20mobile%20applications">Discuss a mobile app ↗</a><a href="/tools/cost-calculator#type=app">Estimate an app budget →</a></div>
+</Base>
+<script>
+  import {drops,outcomes,startRoute,record,summary,toggle} from '../../lib/route.mjs';
+  const el=(key:string)=>document.getElementById(key)!;
+  const stops=document.querySelectorAll<HTMLButtonElement>('.stop');
+  let state=startRoute(),selected=0;
+  function draw(){
+    const local=summary(state),office=summary(state,true);
+    const count=local.filter(s=>s==='Delivered').length;
+    const queued=state.events.length-state.synced;
+    el('network').textContent=state.online?'Go offline':'Reconnect';
+    el('signal').textContent=state.online?'Online · All updates synced':'Offline · '+queued+' queued';
+    el('score').textContent=count+' / '+drops.length;
+    stops.forEach((btn,i)=>{
+      btn.disabled=local[i]==='Delivered';
+      btn.querySelector('small')!.textContent=local[i];
+      btn.classList.toggle('retry',local[i].startsWith('Retry'));
+    });
+    document.querySelectorAll('.dispatch b').forEach((b,i)=>b.textContent=office[i]);
+    el('updates').textContent=office.every(s=>s==='Delivered')?'Run complete · All parcels delivered':state.synced+' updates received';
+    el('log').replaceChildren(...state.events.slice(0,state.synced).map(e=>{
+      const li=document.createElement('li');
+      li.textContent=drops[e.stop]+' · '+e.reason;
+      return li;
+    }));
+    el('result').textContent=count===drops.length?(queued?'All delivered. Reconnect to finish.':'Run complete. Check the office view.'):(queued?'Saved on device. Tap Reconnect to sync.':'');
+  }
+  function route(){
+    el('visit').hidden=true;
+    el('route').hidden=false;
+    draw();
+    el('round').focus();
+  }
+  stops.forEach((btn,i)=>btn.onclick=()=>{
+    selected=i;
+    el('visit').hidden=false;el('route').hidden=true;
+    el('location-name').textContent=drops[i];
+    el('parcel').textContent='Parcel RD-0'+(31+i)+' · '+summary(state)[i];
+    el('location-name').focus();
+  });
+  document.querySelectorAll<HTMLButtonElement>('.outcome').forEach((btn,i)=>btn.onclick=()=>{
+    state=record(state,selected,outcomes[i]);route();
+  });
+  el('back').onclick=route;
+  el('network').onclick=()=>{state=toggle(state);draw()};
+  el('reset').onclick=()=>{state=startRoute();document.querySelector<HTMLDetailsElement>('.desk details')!.open=false;route()};
+  draw();
+</script>
+<style>
+.route-links,.line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.route-links{margin-block:28px;font-size:15px;color:var(--mint)}
+.courier{background:#edeaff;color:#22194c;display:grid;grid-template-columns:1fr 44%;column-gap:6%;row-gap:24px;padding:5%;border-radius:22px}
+.brief strong{font-size:12px;letter-spacing:.12em;color:#5435a7}
+.courier h1{font-size:clamp(48px,5.4vw,86px);line-height:.98;letter-spacing:-.065em;margin:22px 0}
+.courier p{font-size:17px;line-height:1.5;color:inherit;margin:10px 0}
+.courier h2{font-size:23px;letter-spacing:-.04em;margin:0;scroll-margin-top:120px}
+.courier button,.jump{font:inherit;font-size:15px;cursor:pointer;min-height:44px;border:0;background:#5535bd;color:white;border-radius:12px;padding:12px 15px;font-weight:600}
+.courier button:enabled:hover,.jump:hover{background:#331e87;color:white}
+.courier :focus-visible{outline:3px solid #df7200;outline-offset:2px}
+#driver{grid-column:2;grid-row:1/3;align-self:center;scroll-margin-top:90px}
+.device{max-width:410px;margin:auto;border:9px solid #231e39;padding:20px 16px;background:white;border-radius:36px;box-shadow:0 16px 36px #36148521}
+.device strong{font-size:22px;letter-spacing:-.04em}.device p{font-size:14px;font-weight:500}
+#signal{color:#51348a}#route .line{margin:20px 0 12px}
+.device .stop,.outcome{width:100%;margin-bottom:9px}
+.device .stop{display:grid;align-items:center;grid-template-columns:32px 1fr auto;gap:10px;background:#f1effb;color:#281961;text-align:left}
+.stop b{background:white;color:#37218d;border-radius:50%;padding:7px;text-align:center}
+.stop small{display:block;margin-top:5px;font-weight:500;font-size:14px}
+.device .retry{background:#fff0d4;color:#72320b}.device .stop:disabled{background:#daf4ec;color:#166044;cursor:default}
+#back,#reset{background:transparent;color:#5135a7;border:1px solid #9b92cc;margin-block:6px}
+#visit h2{margin-top:22px}#visit h3{font-size:17px;margin:32px 0 14px}
+.desk{background:white;border-radius:18px;padding:5%;font-size:15px}
+.dispatch{border-bottom:1px solid #e1deef;padding:14px 0}.desk p,.courier .note{font-size:14px;color:#51476c}
+.desk summary{cursor:pointer;padding:10px 0}.desk ol{padding-left:22px;line-height:1.7}
+.note{grid-column:1/-1}.jump{display:none}
+@media(max-width:880px){.courier{grid-template-columns:1fr;padding:6%}#driver{grid-area:auto}.jump{display:inline-block;margin-top:8px}}
+@media(max-width:500px){.courier{padding:24px 10px}.brief,.note{padding-inline:8px}.device{border-width:5px;padding:16px 10px;border-radius:22px}.device strong{font-size:18px}.courier button{padding:10px}.device .stop{gap:6px}.route-links{font-size:14px}}
+</style>
