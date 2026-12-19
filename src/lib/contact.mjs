@@ -1,9 +1,11 @@
+import {campaignFields,campaignLabel} from './campaign.mjs';
 export function validateEnquiry(body){
  if(!body||typeof body!=='object'||Array.isArray(body))return {error:'Please provide your enquiry details.'};
  if(body.website)return {error:'Unable to process this submission.'};
  const limits={name:120,email:254,company:180,phone:50,service:100,budget:100,message:6000,timescale:180,source:180,medium:180,campaign:180};const data={};
  for(const [field,max] of Object.entries(limits)){const raw=body[field]??'';if(typeof raw!=='string'||raw.length>max)return {error:'Please check the length of your enquiry fields.'};data[field]=raw.trim();}
  if(!data.name||data.message.length<20||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)||/[\r\n]/.test(data.email))return {error:'Please provide your name, a valid email and a project description of at least 20 characters.'};
+ for(const key of campaignFields)data[key]=campaignLabel(data[key]);
  return {data};
 }
 export async function processEnquiry(body,{send,configured=true,save,markNotification}){

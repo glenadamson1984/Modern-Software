@@ -44,8 +44,6 @@ const content=website?{
     import {bindEnquiry} from '../../lib/enquiry-client.mjs';
     const form=document.querySelector<HTMLFormElement>('#service-enquiry');
     if(form){
-      const params=new URLSearchParams(location.search);
-      for(const [field,param] of [['source','utm_source'],['medium','utm_medium'],['campaign','utm_campaign']]){const input=form.elements.namedItem(field) as HTMLInputElement|null;const value=params.get(param);if(input&&value)input.value=value.slice(0,180);}
       bindEnquiry(form);
     }
   </script>
