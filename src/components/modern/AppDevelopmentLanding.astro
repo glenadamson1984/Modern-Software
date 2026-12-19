@@ -35,6 +35,7 @@ import {site} from '../../data/site.mjs';
   <section class="app-evidence wrap"><span class="eyebrow">EXPERIENCE BEHIND THE CONVERSATION</span><h2>Software for real business workflows.</h2><p>Glen’s consultancy engagements include frontend delivery, connected systems and collaboration with wider product teams. These examples show software engineering experience; they are not standalone mobile apps delivered solely by Modern Software.</p><div class="app-work"><a href="/work/loweconex"><strong>LoweConex</strong><span>React & TypeScript · operational platform</span></a><a href="/work/sensoteq"><strong>Sensoteq</strong><span>Connected industrial systems · React, Node.js & AWS</span></a><a href="/work/terraquest"><strong>TerraQuest</strong><span>Public-service workflows · frontend engineering</span></a></div></section>
   <section class="app-process wrap"><div><span class="eyebrow">A PRACTICAL FIRST STEP</span><h2>Start small.<br/>Build with purpose.</h2><p>We’ll discuss the people using the app, the problem it solves and the systems it needs to connect to. Then we can agree the scope and commercial approach before development begins.</p><a href="https://www.glenadamson.co.uk/about">Meet Glen and explore his background</a></div><div class="app-questions"><details><summary>Do I need an iOS and Android app?</summary><p>It depends on your users and the features they need. We can discuss a React Native mobile app, a responsive web application or a combination before choosing the approach.</p></details><details><summary>What does an app cost?</summary><p>Features, integrations, design, data migration and ongoing support all affect the price. Send a short outline and we can discuss a realistic scope. We won’t promise a price before understanding the work.</p></details><details><summary>Can you help with an existing system?</summary><p>Yes. Consultancy can include frontend development, API integration and working alongside your existing product and engineering team.</p></details></div></section>
   <script>
+    import {bindEnquiry} from '../../lib/enquiry-client.mjs';
     const form=document.querySelector<HTMLFormElement>('#app-enquiry');
     if(form){
       const params=new URLSearchParams(location.search);
@@ -42,18 +43,7 @@ import {site} from '../../data/site.mjs';
         const input=form.elements.namedItem(field) as HTMLInputElement|null;
         const value=params.get(param);if(input&&value)input.value=value.slice(0,180);
       }
-      form.addEventListener('submit',async event=>{
-        event.preventDefault();const button=form.querySelector<HTMLButtonElement>('button[type="submit"]')!;const status=document.querySelector<HTMLElement>('#app-form-status')!;
-        if(button.disabled)return;button.disabled=true;button.textContent='Sending…';status.textContent='';
-        try{
-          const response=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-          const data=await response.json();if(!response.ok)throw new Error(data.message||'Unable to send your enquiry. Please try again or email us.');
-          form.reset();status.textContent='Thank you. Your app enquiry has been sent to Glen. He’ll reply using the details you provided.';
-          // Sent only after the server accepts the enquiry; measurement respects cookie preferences.
-          window.dispatchEvent(new CustomEvent('modern-software:enquiry-sent',{detail:{service:'mobile-app-development'}}));
-        }catch(error){status.textContent=error instanceof Error?error.message:'Unable to send your enquiry. Please email us directly.';}
-        finally{button.disabled=false;button.textContent='Discuss my app idea';}
-      });
+      bindEnquiry(form);
     }
   </script>
   <style>

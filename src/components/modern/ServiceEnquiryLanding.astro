@@ -41,16 +41,12 @@ const content=website?{
   {!website&&<section class="service-work wrap"><span class="eyebrow">EXPERIENCE BEHIND THE CONVERSATION</span><h2>Engineering alongside real product teams.</h2><p>Glen’s consultancy engagements include frontend delivery and connected business systems. Explore the role and contribution behind each project.</p><div class="work-links"><a href="/work/loweconex">LoweConex ↗</a><a href="/work/sensoteq">Sensoteq ↗</a><a href="/work/terraquest">TerraQuest ↗</a></div></section>}
   <section class="service-process wrap"><div><span class="eyebrow">A PRACTICAL FIRST STEP</span><h2>Start with the problem.<br/>Agree the next step.</h2><p>{content.process}</p><p>Based in Portadown, working across Northern Ireland and the UK. Client meetings at CIDO Craigavon are available by appointment.</p><a href={site.personal+'/about'}>Meet Glen and explore his background ↗</a></div><div class="questions">{content.faqs.map(([question,answer])=><details><summary>{question}</summary><p>{answer}</p></details>)}</div></section>
   <script>
+    import {bindEnquiry} from '../../lib/enquiry-client.mjs';
     const form=document.querySelector<HTMLFormElement>('#service-enquiry');
     if(form){
       const params=new URLSearchParams(location.search);
       for(const [field,param] of [['source','utm_source'],['medium','utm_medium'],['campaign','utm_campaign']]){const input=form.elements.namedItem(field) as HTMLInputElement|null;const value=params.get(param);if(input&&value)input.value=value.slice(0,180);}
-      form.addEventListener('submit',async event=>{
-        event.preventDefault();const button=form.querySelector<HTMLButtonElement>('button[type="submit"]')!;if(button.disabled)return;const status=document.querySelector<HTMLElement>('#service-form-status')!;button.disabled=true;button.textContent='Sending…';status.textContent='';
-        try{const response=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw new Error(data.message||'Unable to send. Please try again or email us.');form.reset();status.textContent='Thank you. Your enquiry has been sent. We’ll reply using the details you provided.';window.dispatchEvent(new CustomEvent('modern-software:enquiry-sent',{detail:{service:form.dataset.service}}));}
-        catch(error){status.textContent=error instanceof Error?error.message:'Unable to send. Please email us directly.';}
-        finally{button.disabled=false;button.textContent=form.dataset.button!;}
-      });
+      bindEnquiry(form);
     }
   </script>
   <style>
