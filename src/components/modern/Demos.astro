@@ -1,6 +1,9 @@
 ---
+import {Image} from 'astro:assets';
+import studio from '../../assets/salon-studio.png';
 const {preview=false}=Astro.props;
 const demos=[
+  {name:'Rowan & Rose',sector:'SALON WEBSITE',url:'/demos/salon',studio:true,text:'Choose a treatment and stylist, find a free appointment and move the booking to another day.'},
   {name:'Modern Jobs',sector:'TRADES',url:'/demos/jobs',text:'Price a repair, accept the quote and assign an engineer. Follow the job through to completion.'},
   {name:'Modern Warehouse',sector:'LOGISTICS',url:'https://modern-warehouse.vercel.app',img:'/brand/warehouse.jpg',text:'Check incoming parcels against expected deliveries and record discrepancies on a receiving dashboard.'},
   {name:'Salon Daybook',sector:'APPOINTMENTS',url:'https://www.glenadamson.co.uk/demos/salon-ops/index.html',img:'/brand/salon.jpg',text:'Filter a stylist’s diary, check clients in and spot appointment clashes before they happen.'}
@@ -12,7 +15,7 @@ const demos=[
   </div>
   <div class="cards">
     {demos.map(d=><a href={d.url}>
-      {d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
+      {d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
         <div class="sample" aria-hidden="true">
           <div><small>QUOTE / 024</small><strong>£235.00</strong><span>✓ Accepted</span></div>
           <div><small>JOB / 024</small><strong>09:30</strong><span>● Scheduled</span></div>
@@ -23,7 +26,7 @@ const demos=[
 </section>
 <style>
   .demos{padding-block:28px 64px}.section-top{flex-wrap:wrap;gap:16px;margin-bottom:24px}
-  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
   .cards a{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .cards a:hover{border-color:var(--mint)}img,.sample{display:block;width:100%;height:auto;aspect-ratio:1.65;object-fit:cover;object-position:top}
   .sample{display:flex;align-items:center;justify-content:center;gap:3%;background:#ffb752;color:#1c2b35}
