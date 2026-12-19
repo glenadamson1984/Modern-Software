@@ -7,6 +7,21 @@ export const fields = [
   ['monthly','Monthly running costs (£)',50,0,1000000,0.01]
 ];
 
+// Quarter hours and pence keep exact break-even cases stable at the boundary.
+export function pilot({hours,weeks,hourly,percent,setup,monthly}){
+  const cost=Math.round(setup*100)+12*Math.round(monthly*100);
+  const units=hours*4*weeks*Math.round(hourly*100);
+  const minimum=cost===0?0:units===0?null:Math.ceil(cost*400/units);
+  const target=minimum!==null&&minimum<=100?minimum:null;
+  const half=percent/2;
+  return {
+    target,
+    weekly:target===null?null:hours*target/100,
+    half,
+    halfValue:(units*half/400-cost)/100
+  };
+}
+
 export function savings(params) {
   const inputs={};
   const query=new URLSearchParams();

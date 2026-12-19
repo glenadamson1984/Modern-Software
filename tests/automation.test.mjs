@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {savings} from '../src/lib/automation.mjs';
+import {savings,pilot} from '../src/lib/automation.mjs';
 const plan=s=>savings(new URLSearchParams(s));
+test('pilot finds the lowest whole percentage that covers first-year costs',()=>{
+  const check=s=>pilot(plan(s).inputs);
+  assert.deepEqual(check(''),{target:30,weekly:3,half:30,halfValue:0});
+  assert.equal(check('setup=3000.01').target,31);
+  assert.equal(check('setup=11400').target,100);
+  assert.equal(check('setup=11400.01').target,null);
+  assert.equal(check('hours=0').target,null);
+  assert.equal(check('hourly=0&setup=0&monthly=0').target,0);
+  assert.equal(check('percent=61').halfValue,60);
+  assert.equal(check('hours=0.25&weeks=1&hourly=0.12&monthly=0&setup=0.03').target,100);
+});
 
 test('the worked example deducts recurring costs before estimating payback',()=>{
   const p=plan('');

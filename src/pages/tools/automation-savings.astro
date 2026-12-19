@@ -31,6 +31,11 @@ import {fields} from '../../lib/automation.mjs';
           <div class="row">First-year costs <b id="cost"></b></div><div class="bar"><i id="expense"></i></div>
           <div class="row">Annual value after year one <b id="annual"></b></div>
           <div class="row">Estimated payback <b id="months"></b></div>
+          <div class="pilot">
+            <h3>What would a pilot need to prove?</h3>
+            <p id="target"></p>
+            <p id="cautious"></p>
+          </div>
           <p id="tip"></p>
           <p>Time saved only becomes cash savings if actual spending falls. This model assumes steady use from day one.</p>
           <a id="review" class="button" href="/contact">Discuss this workflow with Glen ↗</a>
@@ -44,6 +49,7 @@ import {fields} from '../../lib/automation.mjs';
       <h2>Worked example: copying sales orders</h2>
       <p>Suppose two people each spend five hours a week copying orders into a stock system. Across 48 weeks that’s 480 hours. If an integration handles 60% of the work, it frees 288 hours. At £25 per hour that time is worth £7,200.</p>
       <p>Subtract £600 in annual running costs and £3,000 for setup. The first year returns £3,600 in time value after costs. At £550 a month after running costs, the setup pays back in about 5.5 months.</p>
+      <p>To cover the £3,600 first-year cost, you’d need to free 144 hours at £25 per hour. That’s three hours each working week, or 30% of the original task. A trial can test that target before you commit.</p>
       <h2>What should you measure first?</h2>
       <p>Time a week of real orders. Separate predictable steps from exceptions such as damaged stock or missing references. Keep a person responsible for exceptions and model only the time spent on steps the software can reliably handle.</p>
       <p>See <a href="/work/loweconex">Glen’s work on the LoweConex operations platform</a>, explore <a href="/software-development-northern-ireland">bespoke software</a> or <a href="/tools/cost-calculator#type=web&sync=1">estimate the cost of a connected web application</a>.</p>
@@ -51,7 +57,7 @@ import {fields} from '../../lib/automation.mjs';
   </article>
 </Base>
 <script>
-  import {savings} from '../../lib/automation.mjs';
+  import {savings,pilot} from '../../lib/automation.mjs';
   const el=(id:string)=>document.getElementById(id)!;
   const form=el('inputs') as HTMLFormElement;
   const link=el('review') as HTMLAnchorElement;
@@ -80,7 +86,13 @@ import {fields} from '../../lib/automation.mjs';
     el('expense').style.width=(100*cost/scale)+'%';
     el('annual').textContent=p.pounds(p.annual);
     el('months').textContent=p.months===null?'No surplus':p.months===0?'No setup cost':p.months<0.1?'Under 0.1 months':p.months.toFixed(1)+' months';
-    el('tip').textContent=p.annual<=0?'Running costs equal or exceed the time value. Try a smaller workflow or a cheaper existing tool first.':p.first<0?'Setup takes longer than a year to recover. Try a pilot with one team before a wider rollout.':'Try halving the percentage saved. Does the project still make sense?';
+    const trial=pilot(p.inputs);
+    const time=trial.weekly!==null&&trial.weekly<1?Math.ceil(trial.weekly*60)+' min':p.amount(trial.weekly??0)+' h';
+    el('target').textContent=trial.target===null?'Even freeing all the task time would leave first-year costs uncovered.':
+      trial.target===0?'There are no setup or running costs to recover.':
+      'To cover year one, aim to free '+trial.target+'% of task time, about '+time+' per working week. The percentage rounds up to the next whole point if needed.';
+    el('cautious').textContent='At half your expected time saving ('+trial.half+'%), the first-year value after costs would be '+p.pounds(trial.halfValue)+'.';
+    el('tip').textContent=trial.target===null?'Consider a lower-cost tool or a task that takes more staff time.':p.first<0?'Check whether reducing setup or running costs would put the target within reach.':'Time the process before and after a trial, including the minutes spent fixing exceptions.';
     link.href='/contact?service=Bespoke%20software#automation&'+p.query;
     share=location.origin+location.pathname+'#'+p.query;
   }
@@ -104,6 +116,9 @@ import {fields} from '../../lib/automation.mjs';
   fill(location.hash.slice(1));
 </script>
 <style>
+  .pilot{border-block:1px solid #547262;padding:18px 0 4px;margin-top:12px}
+  .pilot h3{font-size:19px;line-height:1.3;color:var(--mint);letter-spacing:-.025em}
+  .grid .pilot p{color:var(--ink);line-height:1.55}
   .savings{padding-block:54px 90px}.savings h1{font-size:clamp(38px,5vw,72px);margin:22px 0}.savings>p,section{max-width:740px}
   .examples{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0}
   button{cursor:pointer;padding:13px 16px;border-radius:8px;font:inherit;font-size:14px;color:var(--mint);background:var(--panel);border:1px solid #52665c}button:hover{border-color:var(--mint)}
