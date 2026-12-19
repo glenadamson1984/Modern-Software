@@ -1,0 +1,147 @@
+---
+import Base from '../../layouts/Base.astro';
+import {budget,sample,rows,net,gbp,months,forecast} from '../../lib/forecast.mjs';
+const initial=forecast(sample);
+---
+<Base title="Budget versus actuals and cash flow forecast demo" description="Try a six-month cash flow dashboard for a fictional workshop. Edit monthly figures and test how sales, new staff and machinery affect the cash balance.">
+  <div class="wrap ledger-nav"><a href="/demos">← All demos</a> Fictional workshop · Sample figures only</div>
+  <article class="wrap ledger">
+    <div class="ledger-head">
+      <div class="spread"><strong>◒ &nbsp; MILL YARD &nbsp; / &nbsp; FINANCE</strong><button id="restore">Reset demo</button></div>
+      <h1>Cash outlook</h1>
+      <p>Can the workshop afford a new cutting machine in May? Test the purchase, then change the sales outlook to see how much cash remains.</p>
+      <div class="metrics" aria-live="polite">
+        <div>March net cash<b id="march">{gbp(net(sample))}</b></div>
+        <div>September balance<b id="closing">{gbp(initial[5].balance)}</b></div>
+        <div>Lowest forecast<b id="lowest">{gbp(initial[0].balance)}</b></div>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to change the forecast.</noscript>
+    <div class="ledger-body">
+      <div class="scenarios">
+        <h2>What if?</h2>
+        <div class="presets">
+          <button id="purchase">Buy a £15k machine</button>
+          <button id="slow">Slower sales</button>
+        </div>
+        {[
+          ['growth','Monthly sales change',-10,10,1,2],
+          ['extra','Extra monthly cost (£)',0,5000,100,0],
+          ['machine','May purchase (£)',0,30000,500,0]
+        ].map(([key,label,min,max,step,value])=><label>
+          <span class="spread">{label}<output for={String(key)}></output></span>
+          <input type="range" id={String(key)} min={min} max={max} step={step} value={value}/>
+        </label>)}
+      </div>
+      <section class="graph">
+        <h2>Month-end cash</h2>
+        <div class="bars" aria-hidden="true">
+          {months.map(m=><div class="column"><div class="track"><i></i></div><b>{m}</b></div>)}
+        </div>
+        <p id="insight" role="status"></p>
+      </section>
+      <section class="actuals">
+        <h2>March budget vs actuals</h2>
+        <p>Enter actuals in whole pounds. Each box shows the amount paid or received in March.</p>
+        <div class="entry titles"><span>Item</span><span>Budget</span><span>Actual (£)</span><span>Cash impact</span></div>
+        {rows.map((label,i)=><label class="entry"><span>{label}</span><span>{gbp(budget[i])}</span>
+          <input aria-label={label+' actual in pounds'} type="number" inputmode="numeric" min="0" max="99999" required value={sample[i]}/><span class="impact"></span></label>)}
+        <div class="entry bottom"><span>Net cash</span><span>{gbp(net(budget))}</span><span id="actual"></span><span id="variance"></span></div>
+        <p id="error" role="alert"></p>
+      </section>
+      <section>
+        <h2>Six-month forecast</h2>
+        <table>
+          <thead><tr><th>Month</th><th>In</th><th>Out</th><th>Balance</th></tr></thead>
+          <tbody>{initial.map(r=><tr><th scope="row">{r.month}</th><td>{gbp(r.receipts)}</td><td>{gbp(r.payments)}</td><td>{gbp(r.balance)}</td></tr>)}</tbody>
+        </table>
+      </section>
+    </div>
+    <div class="notes">
+      <h2>How the figures work</h2>
+      <p>Start March with £8,000. Add cash sales and subtract materials, payroll and overheads. A positive cash impact means more cash than budgeted.</p>
+      <p>From April, sales and materials change by the same percentage each month, compounded from March. Payroll and overheads stay flat. Extra costs start in April and the purchase is paid once in May. Each monthly cash flow is rounded to whole pounds.</p>
+      <p>This simplified example assumes immediate payment and leaves out tax and borrowing.</p>
+    </div>
+  </article>
+  <div class="wrap ledger-nav"><a class="button" href="/contact?service=Bespoke%20software">Discuss a reporting dashboard ↗</a><a href="/tools/automation-savings">Estimate time saved on reporting →</a></div>
+</Base>
+<script>
+ import {budget,sample,net,gbp,forecast} from '../../lib/forecast.mjs';
+ const el=(id:string)=>document.getElementById(id)!;
+ const actuals=Array.from(document.querySelectorAll<HTMLInputElement>('.entry input'));
+ const ranges=Array.from(document.querySelectorAll<HTMLInputElement>('.scenarios input'));
+ const signed=(n:number)=>(n>0?'+':'')+gbp(n||0);
+ function update(){
+   const [growth,extra,machine]=ranges.map(r=>r.valueAsNumber);
+   ranges.forEach((r,i)=>{
+     const label=i===0?growth+'%':gbp(r.valueAsNumber);
+     r.setAttribute('aria-valuetext',label);
+     document.querySelector('output[for="'+r.id+'"]')!.textContent=label;
+   });
+   const invalid=actuals.some(r=>!r.validity.valid);
+   el('error').textContent=invalid?'Use whole pounds from 0 to 99,999. Results show the last valid figures.':'';
+   if(invalid)return;
+   const values=actuals.map(r=>r.valueAsNumber);
+   const result=forecast(values,growth,extra,machine);
+   const balances=result.map(r=>r.balance);
+   const min=Math.min(...balances), low=Math.min(0,min),high=Math.max(0,...balances);
+   const scale=100/(high-low||1);
+   el('march').textContent=el('actual').textContent=gbp(net(values));
+   el('variance').textContent=signed(net(values)-net(budget));
+   el('closing').textContent=gbp(balances[5]);
+   el('lowest').textContent=gbp(min)+' · '+result[balances.indexOf(min)].month;
+   document.querySelectorAll('.impact').forEach((cell,i)=>cell.textContent=signed((values[i]-budget[i])*(i===0?1:-1)));
+   document.querySelectorAll('.ledger tbody tr').forEach((tr,i)=>{
+     const {receipts,payments,balance}=result[i];
+     tr.querySelectorAll('td').forEach((td,j)=>td.textContent=gbp([receipts,payments,balance][j]));
+     tr.classList.toggle('negative',balance<0);
+   });
+   document.querySelectorAll<HTMLElement>('.track').forEach((track,i)=>{
+     const value=balances[i],bar=track.querySelector('i')!;
+     track.style.setProperty('--baseline',(-low*scale)+'%');
+     bar.style.bottom=(Math.min(value,0)-low)*scale+'%';
+     bar.style.height=Math.abs(value)*scale+'%';
+     bar.classList.toggle('negative',value<0);
+     track.title=result[i].month+' · '+gbp(value);
+   });
+   const deficit=result.find(r=>r.balance<0);
+   el('insight').textContent=deficit?'Cash first falls below zero in '+deficit.month+'. The largest shortfall is '+gbp(-min)+'.':'Every forecast month closes at or above zero. The smallest balance is '+gbp(min)+'.';
+ }
+ function preset(values:number[]){
+   ranges.forEach((r,i)=>r.value=String(values[i]));
+   update();
+ }
+ el('restore').onclick=()=>{actuals.forEach((r,i)=>r.value=String(sample[i]));preset([2,0,0])};
+ el('purchase').onclick=()=>{ranges[2].value='15000';update()};
+ el('slow').onclick=()=>{ranges[0].value='-5';update()};
+ [...actuals,...ranges].forEach(r=>r.oninput=update);
+ update();
+</script>
+<style>
+.ledger-nav,.spread,.presets,.metrics{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ledger-nav{color:var(--mint);font-size:15px;margin-block:30px}
+.ledger{background:#f8f8ee;color:#163e33;border-radius:18px;overflow:hidden;font-variant-numeric:tabular-nums}
+.ledger-head{background:#123e34;color:#f5f7de;padding:4% 5%}.ledger-head strong{font-size:13px;letter-spacing:.1em}
+.ledger h1{font:normal clamp(44px,6vw,90px)/1.1 Georgia,serif;letter-spacing:-.05em;margin:24px 0 10px}
+.ledger h2{font:normal clamp(24px,2.3vw,36px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:0 0 16px}
+.ledger p{font-size:16px;line-height:1.5;max-width:68ch;margin:10px 0;color:inherit}
+.ledger button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:24px;font:inherit;font-size:14px;min-height:44px;padding:9px 15px;cursor:pointer}
+.ledger button:hover{background:#e3ff85;color:#163e33}
+.ledger :focus-visible{outline:3px solid #ca640c;outline-offset:2px}
+.metrics{justify-content:flex-start;gap:18px 7%;margin-top:28px;font-size:15px}
+.metrics b{display:block;margin-top:6px;color:#defb84;font-size:clamp(22px,3vw,46px);letter-spacing:-.045em}
+.ledger-body{display:grid;grid-template-columns:1fr 1fr;background:#c9d4cb;gap:1px}
+.ledger-body>*,.notes{min-width:0;background:#f8f8ee;padding:clamp(22px,3vw,48px)}
+.presets{justify-content:start;gap:6px}.scenarios label{display:block;margin-top:16px;font-size:15px}
+.scenarios output{font-weight:bold}.scenarios input{width:100%;accent-color:#166950;cursor:pointer;height:28px;margin:2px 0}
+.graph{background:#ecf3d6}.bars{display:flex;gap:4%;margin:24px 0}.column{flex:1;text-align:center;font-size:14px}
+.track{height:205px;position:relative;margin-bottom:12px}.track:before{content:'';position:absolute;left:0;right:0;bottom:var(--baseline);border-top:1px solid #345a4c}
+.track i{position:absolute;left:8%;width:84%;background:#19614a;border-radius:5px}.track i.negative{background:#b04024}
+.entry{display:grid;grid-template-columns:1fr 20% 26% 22%;align-items:center;gap:1%;text-align:right;padding:9px 0;border-bottom:1px solid #d0d8ce;font-size:14px}
+.entry span:first-child,th:first-child{text-align:left}.entry input{background:white;color-scheme:light;width:100%;font:inherit;font-size:16px;padding:9px 4px;border:1px solid #879e90;border-radius:5px;color:inherit;text-align:right}
+.bottom,.titles{font-weight:600}.ledger table{width:100%;text-align:right;border-collapse:collapse;font-size:15px}.ledger td,.ledger th{padding:14px 0;border-bottom:1px solid #d0d8ce}
+.negative td:last-child,#error{color:#a03218;font-weight:bold}.notes{border-top:1px solid #c9d4cb}.notes p{max-width:90ch}
+@media(max-width:1050px){.ledger-body{grid-template-columns:1fr}}
+@media(max-width:540px){.ledger-head{padding:24px 6%}.ledger-body>*{padding:22px 5%}.ledger table,.entry{font-size:13px}.entry{grid-template-columns:1fr 1fr;gap:8px}.entry input{text-align:left}.titles span:nth-child(n+3){display:none}.entry .impact:before,.bottom span:last-child:before{content:'Impact '}.bottom span:nth-child(3){text-align:left}.bottom span:nth-child(3):before{content:'Actual '}.ledger td,.ledger th{font-size:clamp(10px,3.2vw,14px)}}
+</style>

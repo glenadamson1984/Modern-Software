@@ -9,6 +9,7 @@ const demos=[
   {name:'Modern Warehouse',sector:'LOGISTICS',url:'https://modern-warehouse.vercel.app',img:'/brand/warehouse.jpg',text:'Check incoming parcels against expected deliveries and record discrepancies on a receiving dashboard.'},
   {name:'Slice 49',sector:'FOOD DELIVERY',url:'/demos/pizza',pizza:true,text:'Build a pizza order, compare delivery with collection and track your food from oven to door.'},
   {name:'Northline',sector:'SALES CRM',url:'/demos/crm',crm:true,text:'Find overdue calls, plan follow-ups and see the sales pipeline change as you win a deal.'},
+  {name:'Mill Yard',sector:'BUDGETING',url:'/demos/forecast',forecast:true,text:'Compare budget with actuals and see how a new machine or slower sales change six months of cash flow.'},
   {name:'Salon Daybook',sector:'APPOINTMENTS',url:'https://www.glenadamson.co.uk/demos/salon-ops/index.html',img:'/brand/salon.jpg',text:'Filter a stylist’s diary, check clients in and spot appointment clashes before they happen.'}
 ];
 ---
@@ -19,6 +20,7 @@ const demos=[
   <div class="cards">
     {(preview?demos.slice(0,4):demos).map(d=><a href={d.url}>
       {d.pizza?<div class="slice"><div><Pizza/></div></div>:d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
+        d.forecast?<div class="chart" aria-hidden="true"><span>MONTH-END CASH</span><div>{[36,44,55,68,83,100].map(h=><i style={'height:'+h+'%'}/>)}</div></div>:
         d.crm?<div class="sample sales" aria-hidden="true">
           <div><small>OPEN DEALS</small><strong>£28,000</strong><span>4 opportunities</span></div>
           <div><small>WON</small><strong>£4,600</strong><span>1 contract</span></div>
@@ -31,6 +33,8 @@ const demos=[
   </div>
 </section>
 <style>
+  .chart{background:#123e34;aspect-ratio:1.65;padding:8%;color:#defb84;font-size:12px;letter-spacing:.08em;display:grid;grid-template-rows:auto 1fr;gap:12px}
+  .chart div{display:flex;align-items:end;justify-content:space-between}.chart i{width:13%;border-radius:5px 5px 0 0;background:#defb84}
   .sample.sales{background:linear-gradient(120deg,#132457,#2546ad)}.sample.sales div{background:#e4edff}
   .slice{display:grid;place-items:center;aspect-ratio:1.65;background:#ae281d;overflow:hidden}.slice div{width:57%;transform:rotate(15deg)}
   .demos{padding-block:28px 64px}.section-top{flex-wrap:wrap;gap:16px;margin-bottom:24px}
