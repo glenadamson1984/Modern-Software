@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const page=path=>readFileSync(new URL('../dist/client/'+path+'index.html',import.meta.url),'utf8');
+test('company accounts separate product workflows from the individual engagement',()=>{
+  for(const [slug,product] of Object.entries({terraquest:'Northern Ireland Planning Portal',loweconex:'Conex OS',sensoteq:'Sensoteq Analytix'})){
+    const html=page('work/'+slug+'/');
+    assert.ok(html.includes(product));
+    assert.equal((html.match(/<li[ >]/g)||[]).length>=3,true);
+    assert.ok(html.includes('GLEN’S CONTRIBUTION'));
+    assert.ok(html.includes('HOW THE SOFTWARE WORKS'));
+  }
+  const portal=page('work/terraquest/');
+  assert.match(portal,/replace the existing Northern Ireland Planning Portal/);
+  assert.match(portal,/Mid Ulster operates a separate service/);
+  assert.match(portal,/5 December 2022/);
+});
 test('commercial case studies link from both galleries and identify illustrative scenes',()=>{
   const home=page(''), portfolio=page('portfolio/');
   for(const slug of ['loweconex','sensoteq','terraquest']){
