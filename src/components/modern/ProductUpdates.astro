@@ -15,7 +15,7 @@ import invitation from '../../assets/ireland-by-invitation.jpg';
         <h3>My Irish Golf Trip</h3>
         <p>A golf organiser needs the full budget. A driver needs arrival times. The planner turns one itinerary into a cost breakdown, hotel and driver enquiries, and a printable schedule without prices.</p>
         <details id="trip-example">
-          <summary>Try a four-ball example</summary>
+          <summary>Compare group costs and travel dates</summary>
           <p>One transfer, four golfers and a 09:35 tee time. Change the group size to see what each person needs to know.</p>
           <label>Golfers
             <select id="golfers"><option>2</option><option>3</option><option selected>4</option></select>
@@ -29,6 +29,17 @@ import invitation from '../../assets/ireland-by-invitation.jpg';
             <dd id="ride">4 golfers with bags. Please get us to Royal County Down by 08:50.</dd>
           </dl>
           <p>The group allows 45 minutes for check-in and practice. Only the organiser’s view here shows the cost. The full planner also supports alternative room arrangements and caddie costs by club.</p>
+          <h4>What if you arrive three days earlier?</h4>
+          <p>The price depends on the day you play. With Ardglass on day three and Portstewart Strand on day five, an April arrival can still mean two May fees.</p>
+          <dl aria-live="polite">
+            <dt>Arrive 29 April 2027</dt>
+            <dd>1 May · £265 online<br/>3 May · £375<br/><strong id="may-total">£2,560 for 4 golfers</strong></dd>
+            <dt>Arrive 26 April 2027</dt>
+            <dd>28 April · £135<br/>30 April · £205<br/><strong id="april-total">£1,360 for 4 golfers</strong></dd>
+            <dt>Difference across both rounds</dt>
+            <dd id="fee-gap">£300 less each · £1,200 less for the group</dd>
+          </dl>
+          <p class="note">Green fees only. Travel, hotels and tee time availability can change the decision. <a href="https://myirishgolftrip.com/#flex">Compare dates in the planner ↗</a></p>
         </details>
         <p class="note">Compare Ardglass and all three Portstewart courses in the <a href="https://myirishgolftrip.com/#green-fees">2027 visitor fee guide</a>. Confirm fees and availability with each club.</p>
         <a class="text-link" href="https://myirishgolftrip.com/">Try the golf planner ↗</a>
@@ -64,6 +75,11 @@ import invitation from '../../assets/ireland-by-invitation.jpg';
   const golfers=document.querySelector<HTMLSelectElement>('#golfers')!;
   function showTrip(){
     const n=Number(golfers.value);
+    const groupFee=(fee:number)=>'£'+(n*fee).toLocaleString('en-GB');
+    const may=265+375, april=135+205;
+    document.getElementById('may-total')!.textContent=groupFee(may)+' for '+n+' golfers';
+    document.getElementById('april-total')!.textContent=groupFee(april)+' for '+n+' golfers';
+    document.getElementById('fee-gap')!.textContent='£'+(may-april)+' less each · '+groupFee(may-april)+' less for the group';
     const rooms=n===4?'2 twin rooms':n===3?'1 twin and 1 single room':'1 twin room';
     document.getElementById('split-cost')!.textContent='£600 ÷ '+n+' = £'+600/n+' each';
     document.getElementById('room-mix')!.textContent=rooms+' for '+n+' golfers';
