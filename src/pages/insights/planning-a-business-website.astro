@@ -1,4 +1,69 @@
 ---
 import Base from '../../layouts/Base.astro';import CTA from '../../components/modern/CTA.astro';
 ---
-<Base title="Planning a Business Website: A Practical Brief" description="Before choosing colours or animations, decide who the website is for and what a useful visit looks like."><article class="prose wrap"><a class="eyebrow" href="/insights">INSIGHTS / PRACTICAL THINKING</a><h1>What should a business website actually do?</h1><p class="article-lead">Before choosing colours or animations, decide who the website is for and what a useful visit looks like.</p><h2>Answer the first questions</h2><p>What do you offer? Who is it for? Where do you work? Why should someone trust you? Use language customers recognise rather than broad promises.</p><h2>Give services their own space</h2><p>Help visitors find relevant explanations, examples and next steps. Each page should add useful detail, rather than repeating the same text with a different town name.</p><h2>Show work you can explain</h2><p>Describe the problem, your contribution and the result you can substantiate. Distinguish client work from demonstrations and avoid numbers you cannot support.</p><h2>Make enquiry straightforward</h2><p>Ask for enough information to start a conversation. Test the form, make errors understandable and provide an email or phone alternative.</p><h2>Give search engines clarity</h2><p>Useful page titles, crawlable links, canonical URLs and a sitemap help search engines understand your pages. Fast delivery and good mobile layouts help visitors. None guarantees a ranking.</p><p>Explore our <a href="/consultancy">consultancy</a> and <a href="/software-development-northern-ireland">software development services</a>, or <a href="/contact">tell us what you have in mind</a>.</p><p class="article-byline">By <a href="https://www.glenadamson.co.uk/about">Glen Adamson</a>, founder of Modern Software.</p></article><CTA/></Base>
+<Base title="How to write a small business website brief" description="Plan a website with a copyable six-question brief, a worked example for a Portadown tradesperson and a mobile test for quotes and bookings.">
+<article class="prose wrap">
+  <a class="eyebrow" href="/insights">INSIGHTS / WEBSITE PLANNING</a>
+  <h1>What should a business website actually do?</h1>
+  <p class="article-lead">Think of the last customer who rang to ask a question you answer every day. Could they have found the answer and taken the next step on their phone?</p>
+  <h2>A website brief you can reuse</h2>
+  <p>Give a developer a sentence or two for each question. Leave out customer names and private records. You can copy these prompts into your own notes.</p>
+  <div class="worksheet">
+    <ol id="prompts">
+      <li>Who is visiting, and where do you offer the service?</li>
+      <li>What question do they need answered before they contact you?</li>
+      <li>What should they be able to do in one visit?</li>
+      <li>What information does your team need to respond?</li>
+      <li>Where should a new request go, and who follows it up?</li>
+      <li>What would you count after a month to decide whether it helped?</li>
+    </ol>
+    <button class="button" id="copy-brief" hidden>Copy the six questions</button>
+    <span id="copy-result" role="status"></span>
+  </div>
+  <h2>Worked example for a Portadown joiner</h2>
+  <p>Suppose you fit wardrobes around Portadown and Craigavon. You often spend the first phone call finding out whether the customer wants a fitted wardrobe or a minor repair. Here’s a brief you could give the person building the site.</p>
+  <blockquote>Show homeowners our fitted wardrobes, the towns we cover and two recent installations we have permission to share. Explain which repairs we take on. Let visitors request a measuring visit with their town, an outline of the space and a way to reach them. Send the request to the office inbox. The office confirms the appointment by phone. After a month, compare the number of requests with the number that became measuring visits.</blockquote>
+  <p>The visit comes before the price. Once you know the dimensions, use the <a href="/tools/quote-builder">free printable quote builder</a> to itemise labour and materials. If you also need to assign the work, try <a href="/demos/jobs">turning a sample quote into a job</a>.</p>
+  <h2>When should customers book online?</h2>
+  <p>A hairdresser can usually give a price and duration before a customer arrives. In the <a href="/demos/salon">fictional salon demo</a>, pick a longer treatment and change stylist. Notice which appointments disappear. Your brief should say who sets those times, how breaks are handled and whether customers can move a booking.</p>
+  <p>If your existing calendar already handles this, start with a booking link. <a href="/tools/cost-calculator#type=site&booking=1">Compare the cost of a custom calendar</a> by switching appointment booking on and off.</p>
+  <h2>Test the first version on a phone</h2>
+  <ol>
+    <li>Open a service page directly. Can you find the service area and a relevant example without visiting the homepage?</li>
+    <li>Try an incomplete request in a test environment. Does the page explain what to fix and keep your answers?</li>
+    <li>Check what reaches the person handling the request. Can they respond without asking for the same details twice?</li>
+  </ol>
+  <p>Read more about <a href="/website-design-portadown">website design in Portadown</a> or <a href="/contact?service=Websites%20%26%20digital%20platforms">send Glen your website brief</a>.</p>
+  <p class="article-byline">By <a href="https://www.glenadamson.co.uk/about">Glen Adamson</a>, founder of Modern Software.</p>
+</article>
+<CTA/>
+</Base>
+<script>
+  const button=document.querySelector<HTMLButtonElement>('#copy-brief')!;
+  const prompts=document.getElementById('prompts')!;
+  const status=document.getElementById('copy-result')!;
+  button.hidden=false;
+  button.onclick=async()=>{
+    const text=Array.from(prompts.children,(item,i)=>(i+1)+'. '+item.textContent).join('\n\n');
+    try{
+      await navigator.clipboard.writeText(text);
+      status.textContent='Questions copied. Paste them into your notes.';
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(prompts);
+      const selection=window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      status.textContent='Use Copy on the selected questions.';
+    }
+  };
+</script>
+<style>
+  .worksheet{background:var(--panel);padding:clamp(16px,3vw,30px);border:1px solid var(--line);border-radius:16px}
+  .worksheet ol{margin:0 0 22px;padding-left:24px}
+  .worksheet li::marker{color:var(--mint)}
+  #copy-brief[hidden]{display:none}
+  #copy-result{display:block;color:var(--mint);font-size:15px}
+  #copy-result:not(:empty){margin-top:16px}
+  blockquote{margin:20px 0;padding:6px 20px;border-left:3px solid var(--mint);line-height:1.75}
+</style>
