@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+const fields=[
+ ['build','Website build (£)',3000,10000000],
+ ['monthly','Monthly running and marketing costs (£)',50,1000000],
+ ['contribution','Contribution from one new customer (£)',300,1000000],
+ ['win','Enquiries that become customers (%)',25,100],
+ ['contact','Visits that become enquiries (%)',2,100]
+] as const;
+---
+<Base title="Website break-even calculator | Leads and traffic targets" description="Estimate how many extra customers, enquiries and website visits you need to cover a website in year one. Compare a slower start with your own figures.">
+<article class="wrap calculator">
+  <a class="eyebrow" href="/tools">← FREE TOOLS</a>
+  <h1>How many leads would <em>pay for your website?</em></h1>
+  <p>Work backwards from what a new customer is worth. Count only extra business you expect the website to bring in. The example figures are editable and stay in this calculator.</p>
+  <noscript>Enable JavaScript for live results or read the worked example below.</noscript>
+  <div class="columns">
+    <form id="assumptions">
+      <h2>Your assumptions</h2>
+      <p>Use whole pounds and percentages. Include hosting, maintenance and advertising. For contribution, start with revenue excluding VAT and deduct the cost of delivering the work, including your time and fees. Count each cost once.</p>
+      {fields.map(([key,label,value,max])=><label><span>{label}</span><input type="number" required name={key} min="0" max={max} value={value}/></label>)}
+      <button type="reset">Restore example</button>
+    </form>
+    <aside>
+      <span class="eyebrow">YEAR ONE / EXTRA BUSINESS</span>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="total"></h2>
+        <div id="targets" hidden>
+          <p>Customers <b id="customers"></b></p>
+          <p>Enquiries <b id="enquiries"></b></p>
+          <p>Website visits <b id="visits"></b></p>
+          <div id="monthly"></div>
+          <h3>What if fewer visitors get in touch?</h3>
+          <div id="slower"></div>
+        </div>
+      </div>
+      <a class="button" href="/contact?service=Websites%20%26%20digital%20platforms">Discuss your enquiry process ↗</a>
+    </aside>
+  </div>
+  <section>
+    <h2>From a website budget to a monthly target</h2>
+    <p>A £3,000 build and £50 per month in running costs come to £3,600 for year one. At £300 contribution per customer, you need 12 new customers. If one in four enquiries converts, that takes 48 enquiries. At two enquiries per 100 visits, that means 2,400 visits in a year, or 200 per month.</p>
+    <p>Each stage rounds up to a whole person or visit. These figures assume steady conversion rates. Compare them with your actual traffic, qualified enquiries and signed work before committing to a budget.</p>
+    <p><a href="/tools/cost-calculator#type=site">Estimate a website build</a> or <a href="/insights/planning-a-business-website">plan your website brief</a>.</p>
+  </section>
+</article>
+</Base>
+<script>
+import {websiteTarget} from '../../lib/website-target.mjs';
+const form=document.querySelector<HTMLFormElement>('#assumptions')!;
+const el=(id:string)=>document.getElementById(id)!;
+const number=(v:number|null)=>v===null?'Unreachable':v.toLocaleString('en-GB');
+function update(){
+  const invalid=form.querySelector<HTMLInputElement>('input:invalid');
+  el('targets').hidden=!!invalid;
+  if(invalid){el('total').textContent='Check your figures';return}
+  const val=(name:string)=>(form.elements.namedItem(name) as HTMLInputElement).valueAsNumber;
+  const inputs={build:val('build'),monthly:val('monthly'),contribution:val('contribution'),win:val('win'),contact:val('contact')};
+  const plan=websiteTarget(inputs);
+  el('total').textContent='£'+number(plan.spend)+' to cover';
+  for(const id of ['customers','enquiries','visits'] as const)el(id).textContent=number(plan[id]);
+  const slower=websiteTarget({...inputs,contact:inputs.contact/2});
+  el('monthly').textContent=plan.visits===null?'Check customer contribution and both conversion rates. Each needs to be above zero to recover costs.':'Aim for '+number(Math.ceil(plan.visits/12))+' visits a month on average.';
+  el('slower').textContent=slower.visits===null?'There is no achievable traffic target at these rates.':!plan.spend?'There are no website costs to recover.':'At '+inputs.contact/2+'% visitor conversion, you would need '+number(slower.visits)+' visits in year one for the same number of enquiries.';
+}
+form.onsubmit=e=>e.preventDefault();
+form.oninput=update;
+form.onreset=()=>setTimeout(update,0);
+update();
+</script>
+<style>
+.calculator{padding-block:56px 90px}
+h1{font-size:clamp(38px,5vw,72px);margin:22px 0}
+h2{font-size:clamp(24px,3vw,36px);margin:16px 0}
+h3{font-size:20px;margin:26px 0 12px}
+p{max-width:70ch;margin-bottom:18px}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:32px;margin:38px 0}
+label,#targets p{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:16px;padding:14px 0;margin:0;border-top:1px solid var(--line)}
+label span{flex:1 1 180px}
+input,button{background:var(--panel);border:1px solid #63796c;border-radius:8px;color:var(--ink);padding:12px;font:inherit}
+input{width:130px}input:invalid{border-color:var(--pink)}
+aside{background:linear-gradient(130deg,#254036,#1f2824);padding:clamp(18px,3vw,38px);border:1px solid #456153;border-radius:20px;overflow-wrap:anywhere}
+button,b,section a{color:var(--mint)}button{cursor:pointer}
+section a{text-decoration:underline}
+.button{margin-top:26px;white-space:normal}
+#monthly{margin-top:16px;color:var(--mint)}
+</style>
