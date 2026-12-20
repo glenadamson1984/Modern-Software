@@ -10,6 +10,7 @@ const groups=[
  <section class="wrap compare">
   <a class="eyebrow" href="/tools">FREE TOOLS / SOFTWARE COSTS</a>
   <h1>Build or <em>buy?</em></h1>
+  <p class="paper">Modern Software · Software cost comparison · Illustrative figures, not a quote</p>
   <p>Compare a software subscription with a bespoke build over one to ten years. Replace the example figures with your own costs in whole pounds. Your figures stay on this page.</p>
   <div class="grid">
    <form id="inputs">
@@ -27,14 +28,17 @@ const groups=[
       <div class="line">Bespoke <b id="bespoke"></b></div><div class="bar"><i id="bespoke-bar"></i></div>
       <p id="crossover"></p>
       <h2>What if team size changes?</h2>
+      <p id="seats"></p>
       <p>Keeping the bespoke and shared costs fixed, compare two other team sizes.</p>
       <div id="teams">{[0,1].map(()=><div class="line"><span></span><b></b></div>)}</div>
      </div>
     </div>
     <a class="button" href="/contact?service=Bespoke%20software">Discuss the options with Glen ↗</a>
+    <button id="print-plan" type="button" disabled>Print or save as PDF</button>
    </aside>
   </div>
   <h2>What should you include?</h2>
+  <p class="paper">Before choosing, test one difficult workflow in both systems. Confirm export rights, support response times, minimum licence commitments and exit costs in writing.</p>
   <p>For each option, add setup to the monthly bill multiplied by the number of months. Include staff time for migration and training. Allow for add-ons, maintenance and future changes. Use the same tax basis for both options.</p>
   <p>This comparison assumes constant prices and one licence per paid user. It excludes financing, inflation and the value of time saved. Check minimum contracts and pricing tiers before relying on a result.</p>
   <p>Try the same real task in both systems. Can a colleague correct a duplicate order and see who changed it? Check permissions and export a sample before committing. <a href="/insights/choosing-business-software">Read the decision guide →</a></p>
@@ -44,9 +48,12 @@ const groups=[
  import {compareCosts} from '../../lib/ownership.mjs';
  const form=document.querySelector<HTMLFormElement>('#inputs')!;
  const el=(id:string)=>document.getElementById(id)!;
+ const printPlan=document.querySelector<HTMLButtonElement>('#print-plan')!;
+ printPlan.onclick=()=>window.print();
  const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
  function update(){
   const valid=form.checkValidity();
+  printPlan.disabled=!valid;
   el('figures').hidden=!valid;
   el('period').textContent='TOTAL COST';
   if(!valid){el('summary').textContent='Check the highlighted figures';return;}
@@ -55,6 +62,7 @@ const groups=[
   el('period').textContent='TOTAL OVER '+values.years+(values.years===1?' YEAR':' YEARS');
   el('summary').textContent=result.summary;
   el('crossover').textContent=result.crossover;
+  el('seats').textContent=result.seats;
   for(const key of ['buy','bespoke'] as const){
    el(key).textContent=money.format(result[key]);
    el(key+'-bar').style.width=100*result[key]/Math.max(1,result.buy,result.bespoke)+'%';
@@ -84,4 +92,23 @@ const groups=[
  i{display:block;background:var(--mint);height:10px}#buy-bar{background:var(--pink)}
  aside h2{margin-top:34px}.button{margin-top:24px;white-space:normal}
  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+ .paper{display:none}
+ #seats{color:var(--mint);font-weight:600}
+ #print-plan{margin-top:16px;font-size:16px;display:block}
+ #print-plan:disabled{opacity:.55;cursor:default}
+ @media print{
+  @page{size:A4;margin:16mm}
+  :global(body > :not(main)),.compare>a,.compare>p:not(.paper),.compare>h2,button,#print-plan,.button,.bar{display:none!important}
+  :global(html),:global(body),:global(main),.compare,aside{background:white!important;color:black!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;overflow:visible!important}
+  .compare *{color:black!important;letter-spacing:normal;line-height:1.3}
+  .paper{display:block;font-size:11pt;max-width:none}
+  .grid{display:block;margin:10mm 0}
+  h1{font-size:25pt!important;margin:0!important}
+  fieldset{margin-bottom:6mm}
+  legend,h2{font-size:14pt;margin:0 0 2mm}
+  label,.line{font-size:11pt;border-top:1px solid #bbb;padding:1mm 0}
+  input{border:0;background:white;text-align:right;width:40mm;font-size:11pt;padding:0;appearance:textfield}
+  aside{border:0}aside p{margin:2mm 0;font-size:11pt}aside h2{margin-top:5mm}
+  strong{font-size:18pt;margin:2mm 0}
+ }
 </style>

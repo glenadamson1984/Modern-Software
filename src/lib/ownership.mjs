@@ -15,5 +15,18 @@ export function compareCosts({users,licence,setup,extras,build,support,years}){
   crossover=month>months?'The higher upfront cost is not recovered within this period.':
     'By month '+month+', '+(gap>0?'building':'buying')+' costs the same or less overall.';
  }
- return {buy,bespoke,summary,crossover};
+ const perSeat=months*licence;
+ const gapBeforeSeats=bespoke-setup-extras*months;
+ let seats='With no per-user fee, team size has no effect on cost.';
+ if(perSeat){
+  const first=Math.floor(gapBeforeSeats/perSeat)+1;
+  if(first<=1)seats='Building costs less even with one paid user.';
+  else if(first>10000)seats='Building is never cheaper within the range of 1 to 10,000 users.';
+  else {
+   const equal=gapBeforeSeats%perSeat===0;
+   seats=(equal?'Costs match at '+(first-1)+' paid user'+(first===2?'':'s')+'. ':'')+
+    'Building costs less from '+first.toLocaleString('en-GB')+' paid users over this period.';
+  }
+ }
+ return {buy,bespoke,summary,crossover,seats};
 }

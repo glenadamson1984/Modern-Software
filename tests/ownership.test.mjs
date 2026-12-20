@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compareCosts} from '../src/lib/ownership.mjs';
 const sample={users:20,licence:45,setup:1500,extras:100,build:18000,support:350,years:3};
+test('first strictly cheaper team size handles exact ties, zero fees and limits',()=>{
+ assert.match(compareCosts(sample).seats,/from 16 paid users/);
+ const simple={...sample,years:1,setup:0,extras:0,support:0,licence:10,build:120};
+ assert.match(compareCosts(simple).seats,/match at 1 paid user\. Building costs less from 2/);
+ assert.match(compareCosts({...simple,build:119}).seats,/one paid user/);
+ assert.match(compareCosts({...simple,licence:0}).seats,/no effect/);
+ assert.match(compareCosts({...simple,build:1200000}).seats,/never cheaper/);
+ assert.match(compareCosts({...simple,build:1199999}).seats,/from 10,000/);
+});
 test('licences scale with users while support remains fixed',()=>{
  const result=compareCosts(sample);
  assert.equal(result.buy,37500);
