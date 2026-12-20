@@ -1,4 +1,12 @@
 const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
+export function yearlyCosts(inputs){
+ return Array.from({length:inputs.years},(_,index)=>{
+   const years=index+1;
+   const {buy,bespoke}=compareCosts({...inputs,years});
+   return {years,buy,bespoke,difference:buy-bespoke};
+ });
+}
+
 export function compareCosts({users,licence,setup,extras,build,support,years}){
  const months=12*years;
  const monthly=users*licence+extras;

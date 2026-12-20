@@ -27,6 +27,11 @@ const groups=[
       <div class="line">Subscription <b id="buy"></b></div><div class="bar"><i id="buy-bar"></i></div>
       <div class="line">Bespoke <b id="bespoke"></b></div><div class="bar"><i id="bespoke-bar"></i></div>
       <p id="crossover"></p>
+      <details id="timeline">
+       <summary>Compare costs at each year end</summary>
+       <p>Each row includes setup and all monthly bills up to that point. Compare year one with the full period to see how much cash each option needs early on.</p>
+       <ol id="years"></ol>
+      </details>
       <h2>What if team size changes?</h2>
       <p id="seats"></p>
       <p>Keeping the bespoke and shared costs fixed, compare two other team sizes.</p>
@@ -45,7 +50,7 @@ const groups=[
  </section>
 </Base>
 <script>
- import {compareCosts} from '../../lib/ownership.mjs';
+ import {compareCosts,yearlyCosts} from '../../lib/ownership.mjs';
  const form=document.querySelector<HTMLFormElement>('#inputs')!;
  const el=(id:string)=>document.getElementById(id)!;
  const printPlan=document.querySelector<HTMLButtonElement>('#print-plan')!;
@@ -63,6 +68,17 @@ const groups=[
   el('summary').textContent=result.summary;
   el('crossover').textContent=result.crossover;
   el('seats').textContent=result.seats;
+  el('years').replaceChildren(...yearlyCosts(values).map(({years,buy,bespoke,difference})=>{
+    const row=document.createElement('li');
+    const label=document.createElement('b');
+    label.textContent='Year '+years;
+    const totals=document.createElement('div');
+    totals.textContent='Subscription '+money.format(buy)+' · Bespoke '+money.format(bespoke);
+    const gap=document.createElement('span');
+    gap.textContent=difference===0?'Equal cost':money.format(Math.abs(difference))+' less to '+(difference>0?'build':'buy');
+    row.append(label,totals,gap);
+    return row;
+  }));
   for(const key of ['buy','bespoke'] as const){
    el(key).textContent=money.format(result[key]);
    el(key+'-bar').style.width=100*result[key]/Math.max(1,result.buy,result.bespoke)+'%';
@@ -94,10 +110,16 @@ const groups=[
  @media(max-width:780px){.grid{grid-template-columns:1fr}}
  .paper{display:none}
  #seats{color:var(--mint);font-weight:600}
+ #timeline{margin:20px 0;font-size:16px}
+ #timeline summary{cursor:pointer;color:var(--mint);font-weight:600;padding:8px 0}
+ #years{padding:0;list-style:none}
+ #years :global(li){border-top:1px solid var(--line);padding:12px 0;line-height:1.6;font-variant-numeric:tabular-nums}
+ #years :global(span){color:var(--mint)}
  #print-plan{margin-top:16px;font-size:16px;display:block}
  #print-plan:disabled{opacity:.55;cursor:default}
  @media print{
   @page{size:A4;margin:16mm}
+  #timeline{display:none}
   :global(body > :not(main)),.compare>a,.compare>p:not(.paper),.compare>h2,button,#print-plan,.button,.bar{display:none!important}
   :global(html),:global(body),:global(main),.compare,aside{background:white!important;color:black!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;overflow:visible!important}
   .compare *{color:black!important;letter-spacing:normal;line-height:1.3}

@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareCosts} from '../src/lib/ownership.mjs';
+import {compareCosts,yearlyCosts} from '../src/lib/ownership.mjs';
 const sample={users:20,licence:45,setup:1500,extras:100,build:18000,support:350,years:3};
+test('year-end costs include setup once and show changes in the cheaper option',()=>{
+ assert.deepEqual(yearlyCosts(sample),[
+   {years:1,buy:13500,bespoke:22200,difference:-8700},
+   {years:2,buy:25500,bespoke:26400,difference:-900},
+   {years:3,buy:37500,bespoke:30600,difference:6900}
+ ]);
+ assert.equal(yearlyCosts({...sample,years:1,build:9300})[0].difference,0);
+});
 test('first strictly cheaper team size handles exact ties, zero fees and limits',()=>{
  assert.match(compareCosts(sample).seats,/from 16 paid users/);
  const simple={...sample,years:1,setup:0,extras:0,support:0,licence:10,build:120};
