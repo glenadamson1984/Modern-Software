@@ -51,6 +51,12 @@ const fields=[
         <p id="rates"></p>
         <p id="gap"></p>
         <div id="action"></div>
+        <div id="traffic-check" hidden>
+          <h3>Could your existing traffic be enough?</h3>
+          <p id="needed"></p>
+          <p id="experiment"></p>
+          <a href="/contact?service=Websites%20%26%20digital%20platforms">Discuss your website’s enquiry form →</a>
+        </div>
       </aside>
     </div>
     <p>One month can be seasonal. Repeat with a quieter month before making a decision. <a href="/insights/planning-a-business-website">Turn what you found into a website brief →</a></p>
@@ -64,7 +70,7 @@ const fields=[
 </article>
 </Base>
 <script>
-import {websiteTarget,compareMonth} from '../../lib/website-target.mjs';
+import {websiteTarget,compareMonth,trafficGap} from '../../lib/website-target.mjs';
 const results=document.querySelector<HTMLFormElement>('#results')!;
 const actions={
   reach:'Check that visits are being measured. Then look at which service pages appear for relevant searches.',
@@ -72,7 +78,8 @@ const actions={
   followup:'Review the last five enquiries, or all of them if there were fewer. Check how quickly each received a reply and where the conversation stopped.',
   review:'Compare the pages that brought in customers with those that brought in enquiries only. Check whether they explain the same services and next steps.'
 };
-function compare(target:number|null){
+function compare(target:number|null,enquiries:number|null,win:number){
+  el('traffic-check').hidden=true;
   el('action').textContent=el('gap').textContent='';
   if(results.querySelector('input:invalid')){
     el('rates').textContent='Enter three whole numbers from 0 to 10,000,000. Use zero for a step with no results.';
@@ -88,6 +95,16 @@ function compare(target:number|null){
   el('rates').textContent='Visit to enquiry · '+rate(month.contactRate)+' / Enquiry to customer · '+rate(month.closeRate);
   el('gap').textContent=month.remaining===null?'Enter a positive contribution to calculate your customer target.':month.remaining?'If this month repeated 12 times, you would still need '+number(month.remaining)+' more '+(month.remaining===1?'customer':'customers')+' to cover year one.':'Repeating this month 12 times would cover the first-year target.';
   el('action').textContent=actions[month.next as keyof typeof actions];
+  const goal=trafficGap(count('traffic'),count('leads'),enquiries);
+  if(!goal?.required)return;
+  el('traffic-check').hidden=false;
+  el('needed').textContent='At your planned '+win+'% close rate, aim for '+number(goal.required)+
+    (goal.required===1?' enquiry':' enquiries')+' each month, rounded up. '+
+    (goal.shortfall?'Even if every visit led to an enquiry, you would need at least '+number(goal.shortfall)+' more '+(goal.shortfall===1?'visit.':'visits.'):
+    'With '+number(count('traffic'))+' visits, that takes a '+number(goal.percent)+'% enquiry rate, rounded up.');
+  el('experiment').textContent=goal.shortfall?'Check your reach first. Compare visits to each service page with the searches that bring people there.':
+    goal.extra?'That’s '+number(goal.extra)+' more than this month. Try one change, such as putting a quote request beside a relevant project. Compare the next month at similar traffic.':
+    'You reached that enquiry count. Compare actual wins with the target above before spending more on traffic.';
 }
 const form=document.querySelector<HTMLFormElement>('#assumptions')!;
 const el=(id:string)=>document.getElementById(id)!;
@@ -100,7 +117,7 @@ function update(){
   const val=(name:string)=>(form.elements.namedItem(name) as HTMLInputElement).valueAsNumber;
   const inputs={build:val('build'),monthly:val('monthly'),contribution:val('contribution'),win:val('win'),contact:val('contact')};
   const plan=websiteTarget(inputs);
-  compare(plan.customers);
+  compare(plan.customers,plan.enquiries,inputs.win);
   el('total').textContent='£'+number(plan.spend)+' to cover';
   for(const id of ['customers','enquiries','visits'] as const)el(id).textContent=number(plan[id]);
   const slower=websiteTarget({...inputs,contact:inputs.contact/2});
@@ -117,6 +134,8 @@ update();
 <style>
   #actual{padding:28px 0;margin-bottom:36px;border-block:1px solid var(--line)}
   #rates{margin-top:14px;color:var(--mint)}
+  #traffic-check{margin-top:22px;border-top:1px solid var(--line)}
+  #traffic-check p{font-size:16px}
 .calculator{padding-block:56px 90px}
 h1{font-size:clamp(38px,5vw,72px);margin:22px 0}
 h2{font-size:clamp(24px,3vw,36px);margin:16px 0}

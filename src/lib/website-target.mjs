@@ -1,3 +1,12 @@
+// Hold monthly traffic constant and use the planned close rate, even if last month had no wins.
+export function trafficGap(visits,leads,annualEnquiries){
+  if(annualEnquiries===null)return null;
+  const required=Math.ceil(annualEnquiries/12);
+  const extra=Math.max(0,required-leads);
+  const shortfall=Math.max(0,required-visits);
+  return {required,extra,shortfall,percent:visits?Math.ceil(required*10000/visits)/100:null};
+}
+
 // Whole pounds and whole percentage points. Round up at every funnel stage.
 export function websiteTarget({build,monthly,contribution,win,contact}){
   const spend=build+12*monthly;

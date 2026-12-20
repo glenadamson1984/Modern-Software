@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {websiteTarget,compareMonth} from '../src/lib/website-target.mjs';
+import {websiteTarget,compareMonth,trafficGap} from '../src/lib/website-target.mjs';
+test('steady month targets round up and flag impossible enquiry counts',()=>{
+  assert.deepEqual(trafficGap(200,1,48),{required:4,extra:3,shortfall:0,percent:2});
+  assert.deepEqual(trafficGap(0,0,49),{required:5,extra:5,shortfall:5,percent:null});
+  assert.equal(trafficGap(3,1,12).percent,33.34);
+  assert.equal(trafficGap(500,15,48).extra,0);
+  assert.equal(trafficGap(32,2,null),null);
+});
 test('monthly checks separate zero activity from missing conversion data',()=>{
   assert.deepEqual(compareMonth(200,4,1,15),{contactRate:2,closeRate:25,remaining:3,next:'review'});
   assert.equal(compareMonth(10,0,0,12).closeRate,null);
