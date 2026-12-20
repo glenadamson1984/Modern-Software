@@ -19,6 +19,12 @@ import {fields} from '../../lib/automation.mjs';
         {fields.map(([key,label,value,min,max,step])=>
           <label><span>{label}</span><input type="number" name={key} {value} {min} {max} {step} required/></label>)}
         <p>Use the total hours across the whole team. Include training in setup costs and subscriptions in running costs.</p>
+        <div id="limits" hidden>
+          <h3>How much could you spend on setup?</h3>
+          <p>Choose a payback period and compare your quote with the maximum setup cost your time savings could cover. These limits allow for monthly costs and round down to whole pounds.</p>
+          { [6,12,24].map(months=><div class="row">{months} months <b id={'limit'+months}></b></div>) }
+          <p id="comparison" aria-live="polite"></p>
+        </div>
       </form>
       <aside>
         <span class="eyebrow">FIRST YEAR / TIME VALUE LESS COSTS</span>
@@ -57,7 +63,7 @@ import {fields} from '../../lib/automation.mjs';
   </article>
 </Base>
 <script>
-  import {savings,pilot} from '../../lib/automation.mjs';
+  import {savings,pilot,setupLimits} from '../../lib/automation.mjs';
   const el=(id:string)=>document.getElementById(id)!;
   const form=el('inputs') as HTMLFormElement;
   const link=el('review') as HTMLAnchorElement;
@@ -68,6 +74,7 @@ import {fields} from '../../lib/automation.mjs';
     el('status').textContent='';
     const invalid=form.querySelector<HTMLInputElement>('input:invalid');
     el('result').hidden=!!invalid;
+    el('limits').hidden=!!invalid;
     if(invalid){
       el('first').textContent='Check your figures';
       el('saved').textContent=invalid.validationMessage;
@@ -87,6 +94,11 @@ import {fields} from '../../lib/automation.mjs';
     el('annual').textContent=p.pounds(p.annual);
     el('months').textContent=p.months===null?'No surplus':p.months===0?'No setup cost':p.months<0.1?'Under 0.1 months':p.months.toFixed(1)+' months';
     const trial=pilot(p.inputs);
+    const limits=setupLimits(p.inputs);
+    for(const {months,limit} of limits)el('limit'+months).textContent=limit===null?'Running costs exceed value':p.pounds(limit);
+    const year=limits[1].limit;
+    el('comparison').textContent=year===null?'The time saved would fall short of running costs even with free setup.':
+      'Your setup estimate is '+(year===p.inputs.setup?'at the 12-month limit.':p.pounds(Math.abs(year-p.inputs.setup))+(year>p.inputs.setup?' below':' above')+' the 12-month limit.');
     const time=trial.weekly!==null&&trial.weekly<1?Math.ceil(trial.weekly*60)+' min':p.amount(trial.weekly??0)+' h';
     el('target').textContent=trial.target===null?'Even freeing all the task time would leave first-year costs uncovered.':
       trial.target===0?'There are no setup or running costs to recover.':
@@ -116,6 +128,9 @@ import {fields} from '../../lib/automation.mjs';
   fill(location.hash.slice(1));
 </script>
 <style>
+  #limits{margin-top:28px;border:1px solid var(--line);border-radius:16px;padding:20px;overflow-wrap:anywhere}
+  #limits .row{border-top:1px solid var(--line)}
+  #limits b{color:var(--mint)}
   .pilot{border-block:1px solid #547262;padding:18px 0 4px;margin-top:12px}
   .pilot h3{font-size:19px;line-height:1.3;color:var(--mint);letter-spacing:-.025em}
   .grid .pilot p{color:var(--ink);line-height:1.55}

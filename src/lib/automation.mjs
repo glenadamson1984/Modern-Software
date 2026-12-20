@@ -22,6 +22,14 @@ export function pilot({hours,weeks,hourly,percent,setup,monthly}){
   };
 }
 
+// Return the most a team could spend up front, rounded down to whole pounds.
+export function setupLimits({hours,weeks,hourly,percent,monthly}) {
+  const net = hours*4*weeks*Math.round(hourly*100)*percent - 400*12*Math.round(monthly*100);
+  return [6,12,24].map(months=>({
+    months, limit:net<0?null:Math.floor(net*months/480000)
+  }));
+}
+
 export function savings(params) {
   const inputs={};
   const query=new URLSearchParams();
