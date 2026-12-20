@@ -1,3 +1,12 @@
+// Tenths of a minute per case and costs in pence avoid rounding a whole-case threshold up twice.
+export function caseThreshold({weeks,hourly,setup,monthly},before,after){
+  const cost=Math.round(setup*100)+12*Math.round(monthly*100);
+  const value=(Math.round(before*10)-Math.round(after*10))*weeks*Math.round(hourly*100);
+  if(value<0)return null;
+  if(!cost)return 0;
+  return value===0?null:Math.ceil(cost*600/value);
+}
+
 // Measure the same mix of cases before and after a trial, including rework.
 export function trialResult({weeks,hourly,setup,monthly},count,before,after){
   const minutes=count*(Math.round(before*10)-Math.round(after*10))/10;

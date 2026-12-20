@@ -64,6 +64,11 @@ import {fields} from '../../lib/automation.mjs';
           <span class="eyebrow">TRIAL / YEAR ONE</span>
           <strong id="observed"></strong>
           <div id="measured"></div>
+          <div id="volume" hidden>
+            <h3>How many cases cover the cost?</h3>
+            <p id="minimum"></p>
+            <p id="quieter"></p>
+          </div>
         </div>
       </div>
     </section>
@@ -79,7 +84,7 @@ import {fields} from '../../lib/automation.mjs';
   </article>
 </Base>
 <script>
-  import {savings,pilot,setupLimits,trialResult} from '../../lib/automation.mjs';
+  import {savings,pilot,setupLimits,trialResult,caseThreshold} from '../../lib/automation.mjs';
   const el=(id:string)=>document.getElementById(id)!;
   const form=el('inputs') as HTMLFormElement;
   const link=el('review') as HTMLAnchorElement;
@@ -103,11 +108,20 @@ import {fields} from '../../lib/automation.mjs';
     const times=Array.from(el('trial').querySelectorAll('input'));
     const issue=times.find(t=>!t.validity.valid);
     el('observed').textContent='';
+    el('volume').hidden=!!issue;
     if(issue){
       el('measured').textContent=issue.value===''&&!issue.validity.badInput?'Enter all three figures to compare the trial with your estimate.':issue.validationMessage;
     }else{
       const [count,before,after]=times.map(t=>t.valueAsNumber);
       const {minutes,first}=trialResult(p.inputs,count,before,after);
+      const minimum=caseThreshold(p.inputs,before,after);
+      el('minimum').textContent=minimum===null?'At this pace, no positive case volume covers first-year costs.':
+        minimum===0?'There are no setup or running costs to cover.':
+        'At least '+p.amount(minimum)+(minimum===1?' case':' cases')+' per working week at the measured pace. Your trial is '+
+          (count===minimum?'exactly at that level.':p.amount(Math.abs(count-minimum))+(count>minimum?' above':' below')+' that level.');
+      const quiet=Math.floor(count*0.75);
+      const lower=trialResult(p.inputs,quiet,before,after);
+      el('quieter').textContent='With 25% fewer cases, rounded down to '+p.amount(quiet)+' per week, first-year time value after costs would be '+p.pounds(lower.first)+'.';
       const diff=Math.round(p.first*100)/100-first;
       el('observed').textContent=p.pounds(first);
       el('measured').textContent=p.amount(Math.abs(minutes))+' minutes '+(minutes<0?'added':'saved')+' per week. Annual time value after first-year costs '+(diff===0?'matches your estimate.':'is '+p.pounds(Math.abs(diff))+(diff>0?' below':' above')+' your estimate.');
@@ -160,6 +174,9 @@ import {fields} from '../../lib/automation.mjs';
 <style>
   #trial{max-width:none;border-bottom:1px solid var(--line);padding-bottom:36px}
   #trial p{max-width:760px}
+  #volume{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+  #volume h3{margin:0;font-size:19px}
+  #volume p{font-size:15px;line-height:1.5;margin:10px 0 0}
   .trial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
   .readout{padding:22px;background:var(--panel);border:1px solid #456153;border-radius:16px;overflow-wrap:anywhere}
   #observed{display:block;font-size:30px;color:var(--mint);margin:10px 0}

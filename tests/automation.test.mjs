@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {savings,pilot,trialResult} from '../src/lib/automation.mjs';
+import {savings,pilot,trialResult,caseThreshold} from '../src/lib/automation.mjs';
+test('weekly volume to cover annual costs rounds up at the penny boundary',()=>{
+  const p={weeks:48,hourly:25,setup:3000,monthly:50};
+  assert.equal(caseThreshold(p,6,3),60);
+  assert.equal(caseThreshold({...p,setup:3000.01},6,3),61);
+  assert.equal(caseThreshold(p,1.2,1.1),1800);
+  assert.equal(caseThreshold(p,3,3),null);
+  assert.equal(caseThreshold({...p,hourly:0},6,3),null);
+  assert.equal(caseThreshold({...p,setup:0,monthly:0},3,3),0);
+  assert.equal(caseThreshold({...p,setup:0,monthly:0},3,4),null);
+  assert.equal(trialResult(p,75,6,3).first,900);
+});
 test('observed timing covers break-even, extra checks and fractional minutes',()=>{
   const inputs=plan('').inputs;
   assert.deepEqual(trialResult(inputs,60,6,3),{minutes:180,first:0});
