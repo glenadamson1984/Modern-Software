@@ -1,4 +1,12 @@
 export const money = pence => (pence/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
+export function marginCheck(subtotal,cost,target){
+ const spend=hundredths(cost,999999999);
+ const points=hundredths(target,99.99);
+ const profit=subtotal-spend;
+ const minimum=Math.max(1,Math.ceil(spend*10000/(10000-points)));
+ return {profit,minimum,gap:Math.max(0,minimum-subtotal),
+   percent:subtotal?profit*100/subtotal:null};
+}
 function hundredths(input,max){
  const value=String(input).trim();
  if(!/^\d+(?:\.\d{1,2})?$/.test(value)||Number(value)>max)throw new RangeError('Invalid amount');

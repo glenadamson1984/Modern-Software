@@ -34,6 +34,15 @@ import Base from '../../layouts/Base.astro';
       <button id="add">+ Add item</button>
       <label>VAT (%) if applicable<input id="vat" inputmode="decimal" type="number" min="0" max="100" step="0.01" value="0" required/></label>
       <p>Enter prices before VAT and choose your own rate. Leave at zero to omit VAT.</p>
+      <fieldset id="margin">
+        <legend>Private margin check</legend>
+        <p>Include your time, materials, fees, overheads and a buffer for overruns. These figures stay off the customer PDF.</p>
+        <div class="fields">
+          <label>Total job cost (£)<input id="job-cost" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" placeholder="Your costs"/></label>
+          <label>Target margin (%)<input id="target-margin" type="number" min="0" max="99.99" step="0.01" inputmode="decimal" placeholder="e.g. 30"/></label>
+        </div>
+        <p id="margin-result" role="status"></p>
+      </fieldset>
       <label>Scope, terms or valid until<textarea id="terms" maxlength="1200" rows="3" placeholder="What’s included and how long the price stands"></textarea></label>
     </section>
     <aside>
@@ -64,7 +73,7 @@ import Base from '../../layouts/Base.astro';
   </section>
 </Base>
 <script>
- import {quote,money} from '../../lib/quote.mjs';
+ import {quote,money,marginCheck} from '../../lib/quote.mjs';
  const el=(id:string)=>document.getElementById(id)!;
  const val=(id:string)=>(el(id) as HTMLInputElement).value.trim();
  const rows=()=>Array.from(document.querySelectorAll<HTMLFieldSetElement>('#rows fieldset'));
@@ -81,9 +90,21 @@ import Base from '../../layouts/Base.astro';
    el('lines').replaceChildren();
    el('summary').replaceChildren();
    printButton.disabled=true;
+   const check=el('margin-result');
+   check.textContent='';
    let result;
    try{result=quote(parts,val('vat'))}
    catch{el('validation').textContent='Check the highlighted figures. Use positive quantities and prices of zero or more.';return}
+   if(val('job-cost')||val('target-margin')){
+     try{
+       const m=marginCheck(result.subtotal,val('job-cost'),val('target-margin'));
+       const pct=m.percent===null?'Margin undefined at £0':m.percent.toFixed(2)+'% margin';
+       check.textContent=(m.profit<0?'Estimated loss ':'Estimated profit ')+money(Math.abs(m.profit))+' · '+pct+
+         '. Minimum before VAT for your target is '+money(m.minimum)+'. '+
+         (m.gap?'Increase the subtotal by '+money(m.gap)+' to reach it.':'This quote meets your target.');
+       check.dataset.short=String(m.gap>0);
+     }catch{check.textContent='Enter both your cost and a target from 0 to 99.99%, with up to two decimal places.'}
+   }
    result.items.forEach((item,i)=>{
      const tr=document.createElement('tr');
      for(const text of [parts[i].name||'Item '+(i+1),String(item.units),money(item.price),money(item.amount)]){
@@ -132,6 +153,9 @@ import Base from '../../layouts/Base.astro';
  add('Labour (hours)','3.5','42');add('Fittings','2','18.75');
 </script>
 <style>
+ #margin{background:#1c312a}
+ #margin-result{color:var(--mint);overflow-wrap:anywhere}
+ #margin-result[data-short=true]{color:var(--pink)}
 .quote-intro{padding:52px 0 32px}.quote-intro h1{font-size:clamp(42px,7vw,90px);margin:20px 0;letter-spacing:-.055em}.quote-intro p,.example p{max-width:66ch;line-height:1.6}
 .quote-grid{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:start}.quote-grid>*{min-width:0}
 .bar,.fields{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}.fields label{flex:1 1 125px;min-width:0}
