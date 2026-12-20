@@ -11,7 +11,7 @@ export const examples = new Map([
 
 const apps='Web & mobile applications';
 export const products=new Map([
-  ['golf',[apps,'My Irish Golf Trip','a group cost calculator',['Shared costs','Group size comparisons','Currency conversion','Printable plans'],'Which costs stay fixed when the group changes?']],
+  ['golf',[apps,'My Irish Golf Trip','a group cost calculator',['Shared costs','Group size comparisons','Currency conversion','Printable plans','Supplier enquiries','Schedules without prices'],'Which costs stay fixed when the group changes, and who needs to see the prices?']],
   ['practice',[apps,'Eleven Practice','an interactive learning platform',['Practice questions','Hints for specific mistakes','Targeted retries','Printable worksheets'],'What should learners be able to practise, and where do they get stuck?']],
   ['journeys',[apps,'Ireland by Invitation','a travel planning app',['Editable itineraries','Hotel quote comparisons','Driver enquiries','Private budget estimates'],'Which parts of a trip do your customers need to change or share?']]
 ]);
