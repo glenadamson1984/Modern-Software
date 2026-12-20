@@ -37,6 +37,24 @@ const fields=[
       <a class="button" href="/contact?service=Websites%20%26%20digital%20platforms">Discuss your enquiry process ↗</a>
     </aside>
   </div>
+  <section id="actual" hidden>
+    <h2>Where are you losing enquiries?</h2>
+    <p>Choose a past month where you know the outcome of each enquiry. Count website visits, how many led to a genuine enquiry and how many of those enquiries became new customers. Count each visit once per step. Use extra business attributable to the site.</p>
+    <div class="columns">
+      <form id="results">
+        <label>Visits in that month<input name="traffic" type="number" min="0" max="10000000" required/></label>
+        <label>Visits with an enquiry<input name="leads" type="number" min="0" max="10000000" required/></label>
+        <label>New customers won<input name="won" type="number" min="0" max="10000000" required/></label>
+      </form>
+      <aside aria-live="polite">
+        <span class="eyebrow">YOUR MONTH</span>
+        <p id="rates"></p>
+        <p id="gap"></p>
+        <div id="action"></div>
+      </aside>
+    </div>
+    <p>One month can be seasonal. Repeat with a quieter month before making a decision. <a href="/insights/planning-a-business-website">Turn what you found into a website brief →</a></p>
+  </section>
   <section>
     <h2>From a website budget to a monthly target</h2>
     <p>A £3,000 build and £50 per month in running costs come to £3,600 for year one. At £300 contribution per customer, you need 12 new customers. If one in four enquiries converts, that takes 48 enquiries. At two enquiries per 100 visits, that means 2,400 visits in a year, or 200 per month.</p>
@@ -46,17 +64,43 @@ const fields=[
 </article>
 </Base>
 <script>
-import {websiteTarget} from '../../lib/website-target.mjs';
+import {websiteTarget,compareMonth} from '../../lib/website-target.mjs';
+const results=document.querySelector<HTMLFormElement>('#results')!;
+const actions={
+  reach:'Check that visits are being measured. Then look at which service pages appear for relevant searches.',
+  page:'Open your busiest page on a phone. Can you see what you offer, where you work and how to ask for a quote? Test the form through to the inbox.',
+  followup:'Review the last five enquiries, or all of them if there were fewer. Check how quickly each received a reply and where the conversation stopped.',
+  review:'Compare the pages that brought in customers with those that brought in enquiries only. Check whether they explain the same services and next steps.'
+};
+function compare(target:number|null){
+  el('action').textContent=el('gap').textContent='';
+  if(results.querySelector('input:invalid')){
+    el('rates').textContent='Enter three whole numbers from 0 to 10,000,000. Use zero for a step with no results.';
+    return;
+  }
+  const count=(name:string)=>(results.elements.namedItem(name) as HTMLInputElement).valueAsNumber;
+  const month=compareMonth(count('traffic'),count('leads'),count('won'),target);
+  if(!month){
+    el('rates').textContent='Customers cannot exceed enquiries, and enquiries cannot exceed visits. Check that all three counts refer to the same visits.';
+    return;
+  }
+  const rate=(v:number|null)=>v===null?'No data':v>0&&v<0.01?'Under 0.01%':v.toLocaleString('en-GB',{maximumFractionDigits:2})+'%';
+  el('rates').textContent='Visit to enquiry · '+rate(month.contactRate)+' / Enquiry to customer · '+rate(month.closeRate);
+  el('gap').textContent=month.remaining===null?'Enter a positive contribution to calculate your customer target.':month.remaining?'If this month repeated 12 times, you would still need '+number(month.remaining)+' more '+(month.remaining===1?'customer':'customers')+' to cover year one.':'Repeating this month 12 times would cover the first-year target.';
+  el('action').textContent=actions[month.next as keyof typeof actions];
+}
 const form=document.querySelector<HTMLFormElement>('#assumptions')!;
 const el=(id:string)=>document.getElementById(id)!;
 const number=(v:number|null)=>v===null?'Unreachable':v.toLocaleString('en-GB');
 function update(){
   const invalid=form.querySelector<HTMLInputElement>('input:invalid');
   el('targets').hidden=!!invalid;
+  el('actual').hidden=!!invalid;
   if(invalid){el('total').textContent='Check your figures';return}
   const val=(name:string)=>(form.elements.namedItem(name) as HTMLInputElement).valueAsNumber;
   const inputs={build:val('build'),monthly:val('monthly'),contribution:val('contribution'),win:val('win'),contact:val('contact')};
   const plan=websiteTarget(inputs);
+  compare(plan.customers);
   el('total').textContent='£'+number(plan.spend)+' to cover';
   for(const id of ['customers','enquiries','visits'] as const)el(id).textContent=number(plan[id]);
   const slower=websiteTarget({...inputs,contact:inputs.contact/2});
@@ -65,10 +109,14 @@ function update(){
 }
 form.onsubmit=e=>e.preventDefault();
 form.oninput=update;
-form.onreset=()=>setTimeout(update,0);
+results.oninput=update;
+results.onsubmit=e=>e.preventDefault();
+form.onreset=()=>{results.reset();setTimeout(update,0)};
 update();
 </script>
 <style>
+  #actual{padding:28px 0;margin-bottom:36px;border-block:1px solid var(--line)}
+  #rates{margin-top:14px;color:var(--mint)}
 .calculator{padding-block:56px 90px}
 h1{font-size:clamp(38px,5vw,72px);margin:22px 0}
 h2{font-size:clamp(24px,3vw,36px);margin:16px 0}

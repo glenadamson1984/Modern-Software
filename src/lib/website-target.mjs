@@ -7,3 +7,13 @@ export function websiteTarget({build,monthly,contribution,win,contact}){
   const visits=enquiries&&contact>0?Math.ceil(enquiries*100/contact):null;
   return {spend,customers,enquiries,visits};
 }
+// Each visit contributes at most one enquiry and one new customer.
+export function compareMonth(visits,enquiries,wins,yearlyTarget){
+  if(![visits,enquiries,wins].every(n=>Number.isSafeInteger(n)&&n>=0)||wins>enquiries||enquiries>visits)return null;
+  return {
+    contactRate:visits?100*enquiries/visits:null,
+    closeRate:enquiries?100*wins/enquiries:null,
+    remaining:yearlyTarget===null?null:Math.max(0,yearlyTarget-12*wins),
+    next:!visits?'reach':!enquiries?'page':!wins?'followup':'review'
+  };
+}

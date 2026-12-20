@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {websiteTarget} from '../src/lib/website-target.mjs';
+import {websiteTarget,compareMonth} from '../src/lib/website-target.mjs';
+test('monthly checks separate zero activity from missing conversion data',()=>{
+  assert.deepEqual(compareMonth(200,4,1,15),{contactRate:2,closeRate:25,remaining:3,next:'review'});
+  assert.equal(compareMonth(10,0,0,12).closeRate,null);
+  assert.equal(compareMonth(0,0,0,12).next,'reach');
+  assert.equal(compareMonth(10,2,0,null).remaining,null);
+  assert.equal(compareMonth(10,2,0,12).next,'followup');
+  assert.equal(compareMonth(1,2,1,12),null);
+  assert.equal(compareMonth(10,2,3,12),null);
+});
 const example={build:3000,monthly:50,contribution:300,win:25,contact:2};
 test('first-year costs and conversion targets',()=>{
   assert.deepEqual(websiteTarget(example),{spend:3600,customers:12,enquiries:48,visits:2400});
