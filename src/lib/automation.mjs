@@ -1,3 +1,10 @@
+// Measure the same mix of cases before and after a trial, including rework.
+export function trialResult({weeks,hourly,setup,monthly},count,before,after){
+  const minutes=count*(Math.round(before*10)-Math.round(after*10))/10;
+  const first=minutes*weeks*hourly/60-setup-12*monthly;
+  return {minutes,first:Math.round(first*100)/100};
+}
+
 export const fields = [
   ['hours','Team hours per week on this task',10,0,10000,0.25],
   ['weeks','Working weeks per year',48,1,52,1],

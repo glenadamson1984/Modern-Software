@@ -51,6 +51,22 @@ import {fields} from '../../lib/automation.mjs';
         </div>
       </aside>
     </div>
+    <section id="trial" hidden>
+      <h2>Did your automation trial pay off?</h2>
+      <p>Time a typical batch before and after the change. Include checks and corrections in both averages. This separate calculation uses the working weeks, hourly rate and costs above. Your trial figures stay out of shared links and enquiries.</p>
+      <div class="trial-grid">
+        <div>
+          <label><span>Cases per working week</span><input id="cases" type="number" min="1" max="1000000" required placeholder="100"/></label>
+          <label><span>Minutes per case before</span><input id="before" type="number" min="0" max="10000" step="0.1" required placeholder="6"/></label>
+          <label><span>Minutes per case after</span><input id="after" type="number" min="0" max="10000" step="0.1" required placeholder="3"/></label>
+        </div>
+        <div class="readout" aria-live="polite">
+          <span class="eyebrow">TRIAL / YEAR ONE</span>
+          <strong id="observed"></strong>
+          <div id="measured"></div>
+        </div>
+      </div>
+    </section>
     <section>
       <h2>Worked example: copying sales orders</h2>
       <p>Suppose two people each spend five hours a week copying orders into a stock system. Across 48 weeks that’s 480 hours. If an integration handles 60% of the work, it frees 288 hours. At £25 per hour that time is worth £7,200.</p>
@@ -63,7 +79,7 @@ import {fields} from '../../lib/automation.mjs';
   </article>
 </Base>
 <script>
-  import {savings,pilot,setupLimits} from '../../lib/automation.mjs';
+  import {savings,pilot,setupLimits,trialResult} from '../../lib/automation.mjs';
   const el=(id:string)=>document.getElementById(id)!;
   const form=el('inputs') as HTMLFormElement;
   const link=el('review') as HTMLAnchorElement;
@@ -75,6 +91,7 @@ import {fields} from '../../lib/automation.mjs';
     const invalid=form.querySelector<HTMLInputElement>('input:invalid');
     el('result').hidden=!!invalid;
     el('limits').hidden=!!invalid;
+    el('trial').hidden=!!invalid;
     if(invalid){
       el('first').textContent='Check your figures';
       el('saved').textContent=invalid.validationMessage;
@@ -83,6 +100,18 @@ import {fields} from '../../lib/automation.mjs';
     const params=new URLSearchParams();
     new FormData(form).forEach((v,k)=>params.set(k,String(v)));
     const p=savings(params);
+    const times=Array.from(el('trial').querySelectorAll('input'));
+    const issue=times.find(t=>!t.validity.valid);
+    el('observed').textContent='';
+    if(issue){
+      el('measured').textContent=issue.value===''&&!issue.validity.badInput?'Enter all three figures to compare the trial with your estimate.':issue.validationMessage;
+    }else{
+      const [count,before,after]=times.map(t=>t.valueAsNumber);
+      const {minutes,first}=trialResult(p.inputs,count,before,after);
+      const diff=Math.round(p.first*100)/100-first;
+      el('observed').textContent=p.pounds(first);
+      el('measured').textContent=p.amount(Math.abs(minutes))+' minutes '+(minutes<0?'added':'saved')+' per week. Annual time value after first-year costs '+(diff===0?'matches your estimate.':'is '+p.pounds(Math.abs(diff))+(diff>0?' below':' above')+' your estimate.');
+    }
     const cost=p.inputs.setup+12*p.inputs.monthly;
     const scale=Math.max(cost,p.gross,0.01);
     el('first').textContent=p.pounds(p.first);
@@ -114,6 +143,7 @@ import {fields} from '../../lib/automation.mjs';
     render();
   }
   form.onsubmit=e=>e.preventDefault();
+  el('trial').oninput=render;
   form.oninput=()=>{history.replaceState(null,'',location.pathname);render()};
   document.querySelectorAll<HTMLButtonElement>('[data-plan]').forEach(b=>b.onclick=()=>{
     const plan=b.dataset.plan!;
@@ -128,6 +158,11 @@ import {fields} from '../../lib/automation.mjs';
   fill(location.hash.slice(1));
 </script>
 <style>
+  #trial{max-width:none;border-bottom:1px solid var(--line);padding-bottom:36px}
+  #trial p{max-width:760px}
+  .trial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+  .readout{padding:22px;background:var(--panel);border:1px solid #456153;border-radius:16px;overflow-wrap:anywhere}
+  #observed{display:block;font-size:30px;color:var(--mint);margin:10px 0}
   #limits{margin-top:28px;border:1px solid var(--line);border-radius:16px;padding:20px;overflow-wrap:anywhere}
   #limits .row{border-top:1px solid var(--line)}
   #limits b{color:var(--mint)}

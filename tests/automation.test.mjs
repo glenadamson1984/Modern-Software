@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {savings,pilot} from '../src/lib/automation.mjs';
+import {savings,pilot,trialResult} from '../src/lib/automation.mjs';
+test('observed timing covers break-even, extra checks and fractional minutes',()=>{
+  const inputs=plan('').inputs;
+  assert.deepEqual(trialResult(inputs,60,6,3),{minutes:180,first:0});
+  assert.deepEqual(trialResult(inputs,100,6,3),{minutes:300,first:2400});
+  assert.deepEqual(trialResult(inputs,10,1.1,1.2),{minutes:-1,first:-3620});
+  assert.deepEqual(trialResult(inputs,100,2,2),{minutes:0,first:-3600});
+});
 const plan=s=>savings(new URLSearchParams(s));
 test('pilot finds the lowest whole percentage that covers first-year costs',()=>{
   const check=s=>pilot(plan(s).inputs);
