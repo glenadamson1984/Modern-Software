@@ -31,7 +31,8 @@ if(message && select){
    const plan=savings(new URLSearchParams(location.hash.slice('#automation&'.length)));
    message.value='I’d like to explore automating a workflow. My initial assumptions are below.\n\n'+plan.summary+'\n\nThe task we currently do by hand is ';
  }
- const id=new URLSearchParams(location.hash.slice(1)).get('demo');
+ const source=new URLSearchParams(location.hash.slice(1));
+ const id=source.get('product')??source.get('demo');
  const panel=document.querySelector<HTMLFieldSetElement>('#demo-brief')!;
  const features=document.querySelector('#feature-list')!;
  const updatePrompt=()=>{
