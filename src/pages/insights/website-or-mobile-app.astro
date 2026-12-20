@@ -14,6 +14,32 @@ const examples=[
     <a class="eyebrow" href="/insights">← PRACTICAL GUIDES</a>
     <h1>Website, web app or mobile app<span class="pink">?</span></h1>
     <p class="article-lead">A customer wants to book once. A dispatcher needs to organise thirty jobs. A driver needs to record a delivery in a yard with patchy reception. All three might use a phone, but each has a different reason to reach for it.</p>
+    <section id="finder" hidden>
+      <span class="eyebrow">PROJECT FINDER</span>
+      <h2>What should you test first?</h2>
+      <label>What does someone need to do?
+        <select id="task">
+          <option value="find">Find a service</option>
+          <option value="book">Book an appointment</option>
+          <option value="account">Sign in to view records</option>
+          <option value="workflow">Work with colleagues</option>
+        </select>
+      </label>
+      <label>Where does it need to work?
+        <select id="environment">
+          <option value="online">Online in a browser</option>
+          <option value="offline">Phone with poor signal</option>
+          <option value="device">Specialist phone hardware</option>
+        </select>
+      </label>
+      <label class="connect"><input type="checkbox" id="connect"/> Connect to an existing system</label>
+      <div aria-live="polite">
+        <strong id="suggestion"></strong>
+        <p id="reason"></p>
+        <p id="scope"></p>
+      </div>
+      <a id="estimate-link" href="/tools/cost-calculator">Adjust this starting estimate →</a>
+    </section>
     <h2>Start with one task</h2>
     <p>If you run a local business in Northern Ireland, start by watching someone complete that task. Where do they start, what do they have to type twice, and what happens when something goes wrong?</p>
     <p>These fictional examples use the same illustrative £450 day rate. Each includes one extra feature. Use the calculator links to adjust the scope or rate. The demos illustrate how a task could work and include details that would need separate scoping.</p>
@@ -37,7 +63,35 @@ const examples=[
     <p>Explore <a href="/mobile-app-development">mobile app development in Northern Ireland</a> or <a href="/contact">talk through your first release with Glen</a>.</p>
   </article>
 </Base>
+<script>
+  import {platform} from '../../lib/platform.mjs';
+  import {estimate} from '../../lib/estimate.mjs';
+  const finder=document.querySelector<HTMLElement>('#finder')!;
+  function update(){
+    const task=finder.querySelector<HTMLSelectElement>('#task')!.value;
+    const environment=finder.querySelector<HTMLSelectElement>('#environment')!.value;
+    const connection=finder.querySelector<HTMLInputElement>('#connect')!.checked;
+    const pick=platform(task,environment,connection);
+    const plan=estimate(new URLSearchParams(pick.query));
+    finder.querySelector('#suggestion')!.textContent=plan.project.name;
+    finder.querySelector('#reason')!.textContent=pick.reason;
+    finder.querySelector('#scope')!.textContent='Base scope · '+plan.project.scope+(pick.type==='app'?' Allow separately for offline behaviour or specialist hardware.':'');
+    finder.querySelector<HTMLAnchorElement>('#estimate-link')!.href='/tools/cost-calculator#'+pick.query;
+  }
+  finder.onchange=update;
+  update();
+  finder.hidden=false;
+</script>
 <style>
+  #finder{border:1px solid #456153;padding:clamp(16px,4vw,34px);border-radius:18px;background:var(--panel);margin:28px 0;scroll-margin-top:100px}
+  #finder h2{margin:14px 0 24px}
+  #finder label,#finder p,#finder a{font-size:16px;line-height:1.5}
+  #finder label{display:block;margin-bottom:20px}
+  #finder select{display:block;width:100%;font:inherit;margin-top:8px;background:#16221e;color:var(--ink);padding:12px 6px;border:1px solid #63796c;border-radius:8px}
+  #finder .connect{display:flex;gap:10px;align-items:center}
+  #finder input{width:20px;height:20px;flex-shrink:0}
+  #finder strong{display:block;padding-top:20px;border-top:1px solid #456153;color:var(--mint)}
+  #finder p{margin:12px 0}
   .choice{border-top:1px solid var(--line);margin:36px 0;padding-top:28px}
   .choice h2{margin-top:14px}
   .cost,.paths{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px}
