@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+const groups=[
+ ['Compare over time',[['years','Years to compare',3,1,10],['users','Paid users',20,1,10000]]],
+ ['Buy a subscription',[['licence','Monthly cost per user (£)',45],['setup','Setup and training (£)',1500],['extras','Other monthly costs (£)',100]]],
+ ['Build your own',[['build','Build, migration and training (£)',18000],['support','Monthly hosting and support (£)',350]]]
+] as const;
+---
+<Base title="Build vs buy software cost calculator | UK" description="Compare bespoke software with a subscription in pounds. Find total costs, the break-even month and the effect of paying for more or fewer users.">
+ <section class="wrap compare">
+  <a class="eyebrow" href="/tools">FREE TOOLS / SOFTWARE COSTS</a>
+  <h1>Build or <em>buy?</em></h1>
+  <p>Compare a software subscription with a bespoke build over one to ten years. Replace the example figures with your own costs in whole pounds. Your figures stay on this page.</p>
+  <div class="grid">
+   <form id="inputs">
+    {groups.map(([title,fields])=><fieldset><legend>{title}</legend>
+     {fields.map(([key,label,value,min,max])=><label><span>{label}</span><input type="number" inputmode="numeric" required min={min??0} max={max??10000000} name={key} value={value}/></label>)}
+    </fieldset>)}
+    <button type="reset">Restore example</button>
+   </form>
+   <aside>
+    <div aria-live="polite">
+     <span class="eyebrow" id="period">TOTAL COST</span>
+     <strong id="summary">Enable JavaScript to compare</strong>
+     <div id="figures" hidden>
+      <div class="line">Subscription <b id="buy"></b></div><div class="bar"><i id="buy-bar"></i></div>
+      <div class="line">Bespoke <b id="bespoke"></b></div><div class="bar"><i id="bespoke-bar"></i></div>
+      <p id="crossover"></p>
+      <h2>What if team size changes?</h2>
+      <p>Keeping the bespoke and shared costs fixed, compare two other team sizes.</p>
+      <div id="teams">{[0,1].map(()=><div class="line"><span></span><b></b></div>)}</div>
+     </div>
+    </div>
+    <a class="button" href="/contact?service=Bespoke%20software">Discuss the options with Glen ↗</a>
+   </aside>
+  </div>
+  <h2>What should you include?</h2>
+  <p>For each option, add setup to the monthly bill multiplied by the number of months. Include staff time for migration and training. Allow for add-ons, maintenance and future changes. Use the same tax basis for both options.</p>
+  <p>This comparison assumes constant prices and one licence per paid user. It excludes financing, inflation and the value of time saved. Check minimum contracts and pricing tiers before relying on a result.</p>
+  <p>Try the same real task in both systems. Can a colleague correct a duplicate order and see who changed it? Check permissions and export a sample before committing. <a href="/insights/choosing-business-software">Read the decision guide →</a></p>
+ </section>
+</Base>
+<script>
+ import {compareCosts} from '../../lib/ownership.mjs';
+ const form=document.querySelector<HTMLFormElement>('#inputs')!;
+ const el=(id:string)=>document.getElementById(id)!;
+ const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
+ function update(){
+  const valid=form.checkValidity();
+  el('figures').hidden=!valid;
+  el('period').textContent='TOTAL COST';
+  if(!valid){el('summary').textContent='Check the highlighted figures';return;}
+  const values=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]));
+  const result=compareCosts(values);
+  el('period').textContent='TOTAL OVER '+values.years+(values.years===1?' YEAR':' YEARS');
+  el('summary').textContent=result.summary;
+  el('crossover').textContent=result.crossover;
+  for(const key of ['buy','bespoke'] as const){
+   el(key).textContent=money.format(result[key]);
+   el(key+'-bar').style.width=100*result[key]/Math.max(1,result.buy,result.bespoke)+'%';
+  }
+  const n=values.users;
+  const sizes=n===1?[2,3]:[Math.floor(n/2),Math.ceil(n*1.5)];
+  sizes.forEach((users,i)=>{
+   const line=el('teams').children[i];
+   line.querySelector('span')!.textContent=users+(users===1?' user':' users');
+   line.querySelector('b')!.textContent=compareCosts({...values,users}).summary;
+  });
+ }
+ form.oninput=update;form.onreset=()=>requestAnimationFrame(update);
+ form.onsubmit=e=>e.preventDefault();update();
+</script>
+<style>
+ .compare{padding-block:64px 90px}.compare h1{font-size:clamp(44px,7vw,92px);margin:22px 0}
+ p{max-width:68ch;margin:12px 0 22px}p a,button,b{color:var(--mint)}
+ .grid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:clamp(24px,5vw,84px);margin:38px 0 54px}
+ fieldset{border:0;margin:0 0 22px;padding:0;min-width:0}legend,h2{font-size:24px;line-height:1.2;letter-spacing:-.03em;margin-bottom:12px}
+ label,.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 0;font-size:16px;border-top:1px solid var(--line)}
+ label span{flex:1 1 150px}input,button{cursor:pointer;font:inherit;border-radius:8px;background:#222c27;padding:12px;border:1px solid #678275}
+ input{color:var(--ink);width:130px;cursor:text}input:invalid{border-color:var(--pink)}
+ aside{min-width:0;overflow-wrap:anywhere;border-radius:20px;background:linear-gradient(120deg,#254036,#202523);border:1px solid #456153;padding:clamp(16px,3vw,40px)}
+ strong{display:block;font-size:clamp(30px,4vw,56px);letter-spacing:-.045em;line-height:1.1;margin:14px 0 30px}
+ aside p{font-size:16px}.bar{background:#14211e;border-radius:8px;overflow:hidden;margin-bottom:18px}
+ i{display:block;background:var(--mint);height:10px}#buy-bar{background:var(--pink)}
+ aside h2{margin-top:34px}.button{margin-top:24px;white-space:normal}
+ @media(max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
