@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 ---
-<Base title="Free UK trades quote builder | Print or save a PDF" description="Create a quote in pounds with itemised labour, materials and optional VAT. Preview the total and print or save as PDF in your browser. No sign-up.">
+<Base title="Free UK trades quote builder | Print or save a PDF" description="Create a quote in pounds with itemised labour, materials, optional VAT and a deposit calculator. Print or save the quote and remaining balance as a PDF.">
   <section class="wrap quote-intro">
     <a href="/tools" class="eyebrow">← FREE TOOLS</a>
     <h1>Build a <em>quote.</em></h1>
@@ -34,6 +34,8 @@ import Base from '../../layouts/Base.astro';
       <button id="add">+ Add item</button>
       <label>VAT (%) if applicable<input id="vat" inputmode="decimal" type="number" min="0" max="100" step="0.01" value="0" required/></label>
       <p>Enter prices before VAT and choose your own rate. Leave at zero to omit VAT.</p>
+      <label>Proposed deposit (%)<input id="deposit" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="Optional"/></label>
+      <p>Apply the percentage to the full total including any VAT. Leave blank or enter zero to omit the split. Add payment dates in your terms below.</p>
       <fieldset id="margin">
         <legend>Private margin check</legend>
         <p>Include your time, materials, fees, overheads and a buffer for overruns. These figures stay off the customer PDF.</p>
@@ -55,6 +57,7 @@ import Base from '../../layouts/Base.astro';
           <tbody id="lines"></tbody>
         </table>
         <div id="summary" aria-live="polite"></div>
+        <div id="payments" aria-live="polite"></div>
         <div id="notes"></div>
       </article>
       <div class="export">
@@ -67,13 +70,15 @@ import Base from '../../layouts/Base.astro';
   <section class="wrap example">
     <h2>A worked example</h2>
     <p>For a small repair, 3½ hours at £42 comes to £147. Two fittings at £18.75 add £37.50, bringing the quote to £184.50 before any VAT. Each line rounds to the nearest penny before the optional percentage applies to the subtotal.</p>
+    <h2>How do I show a deposit on a quote?</h2>
+    <p>On a total of £184.50, a 25% deposit rounds to £46.13. Subtract that amount from the total to get a balance of £138.37. The PDF shows the proposed split. It does not record a payment or collect money.</p>
     <h2>What happens when they say yes?</h2>
     <p>Try <a href="/demos/jobs">turning a sample quote into a scheduled job</a>. For teams managing work across sites, see <a href="/work/loweconex">Glen’s experience with LoweConex</a>.</p>
     <a class="button" href="/contact?service=Bespoke%20software#demo=jobs">Discuss a quoting system ↗</a>
   </section>
 </Base>
 <script>
- import {quote,money,marginCheck} from '../../lib/quote.mjs';
+ import {quote,money,marginCheck,paymentSplit} from '../../lib/quote.mjs';
  const el=(id:string)=>document.getElementById(id)!;
  const val=(id:string)=>(el(id) as HTMLInputElement).value.trim();
  const rows=()=>Array.from(document.querySelectorAll<HTMLFieldSetElement>('#rows fieldset'));
@@ -89,6 +94,7 @@ import Base from '../../layouts/Base.astro';
    el('notes').textContent=val('terms');
    el('lines').replaceChildren();
    el('summary').replaceChildren();
+   el('payments').replaceChildren();
    printButton.disabled=true;
    const check=el('margin-result');
    check.textContent='';
@@ -119,6 +125,17 @@ import Base from '../../layouts/Base.astro';
      const line=document.createElement('div');
      const b=document.createElement('b');
      b.textContent=money(amount);line.append(label,b);el('summary').append(line);
+   }
+   const depositInput=el('deposit') as HTMLInputElement;
+   try{
+     if(!depositInput.validity.valid)throw new RangeError();
+     const {deposit,balance}=paymentSplit(result.total,val('deposit')||'0');
+     if(Number(val('deposit'))>0){
+       el('payments').textContent='Proposed deposit ('+depositInput.valueAsNumber+'%) · '+money(deposit)+'\nBalance after deposit · '+money(balance);
+     }
+   }catch{
+     el('validation').textContent='Enter a deposit from 0 to 100% with at most two decimal places, or leave it blank.';
+     return;
    }
    const missing=parts.some(p=>!p.name);
    el('validation').textContent=missing?'Give every item a description before printing.':'';
@@ -173,6 +190,7 @@ import Base from '../../layouts/Base.astro';
 #paper :global(td:first-child),#paper th:first-child{text-align:left;width:35%}
 #summary :global(div){display:flex;justify-content:space-between;gap:10px;margin-top:10px}
 #summary :global(div:last-child){font-size:21px;border-top:2px solid;padding-top:12px}
+#payments:not(:empty){margin-top:16px;padding-top:12px;border-top:1px solid #bfc8bd;white-space:pre-line;text-align:right;line-height:1.65;break-inside:avoid}
 .export{margin-top:20px}.example{padding-block:60px}.example p a{color:var(--mint);text-decoration:underline}
 @media(min-width:961px){.quote-grid aside{position:sticky;top:16px}}
 @media(max-width:960px){.quote-grid{grid-template-columns:1fr;gap:24px}}

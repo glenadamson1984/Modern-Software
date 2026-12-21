@@ -1,3 +1,10 @@
+export function paymentSplit(total,percent){
+ const points=hundredths(percent,100);
+ // Multiply only the remainder before rounding so large quotes retain every penny.
+ const deposit=Math.floor(total/10000)*points+Math.round((total%10000)*points/10000);
+ return {deposit,balance:total-deposit};
+}
+
 export const money = pence => (pence/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
 export function marginCheck(subtotal,cost,target){
  const spend=hundredths(cost,999999999);
