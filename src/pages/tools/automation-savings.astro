@@ -75,6 +75,8 @@ import {fields} from '../../lib/automation.mjs';
           <label><span>Cases per working week</span><input id="cases" type="number" min="1" max="1000000" required placeholder="100"/></label>
           <label><span>Minutes per case before</span><input id="before" type="number" min="0" max="10000" step="0.1" required placeholder="6"/></label>
           <label><span>Minutes per case after</span><input id="after" type="number" min="0" max="10000" step="0.1" required placeholder="3"/></label>
+          <label><span>Minutes per extra manual correction</span><input id="correction" type="number" min="0.1" max="10000" step="0.1" required value="10"/></label>
+          <p>For example, an order with a missing product code might take ten minutes to fix. Count only extra work beyond the checks already timed above.</p>
         </div>
         <div class="readout" aria-live="polite">
           <span class="eyebrow">TRIAL / YEAR ONE</span>
@@ -84,6 +86,8 @@ import {fields} from '../../lib/automation.mjs';
             <h3>How many cases cover the cost?</h3>
             <p id="minimum"></p>
             <p id="quieter"></p>
+            <h3>How many manual corrections can we afford?</h3>
+            <p id="correction-limit"></p>
           </div>
         </div>
       </div>
@@ -100,7 +104,7 @@ import {fields} from '../../lib/automation.mjs';
   </article>
 </Base>
 <script>
-  import {savings,pilot,setupLimits,trialResult,caseThreshold,cashImpact} from '../../lib/automation.mjs';
+  import {savings,pilot,setupLimits,trialResult,caseThreshold,cashImpact,correctionLimit} from '../../lib/automation.mjs';
   const el=(id:string)=>document.getElementById(id)!;
   const form=el('inputs') as HTMLFormElement;
   const link=el('review') as HTMLAnchorElement;
@@ -134,9 +138,13 @@ import {fields} from '../../lib/automation.mjs';
     el('observed').textContent='';
     el('volume').hidden=!!issue;
     if(issue){
-      el('measured').textContent=issue.value===''&&!issue.validity.badInput?'Enter all three figures to compare the trial with your estimate.':issue.validationMessage;
+      el('measured').textContent=issue.value===''&&!issue.validity.badInput?'Complete the trial figures to compare with your estimate.':issue.validationMessage;
     }else{
-      const [count,before,after]=times.map(t=>t.valueAsNumber);
+      const [count,before,after,extra]=times.map(t=>t.valueAsNumber);
+      const limit=correctionLimit(p.inputs,count,before,after,extra);
+      el('correction-limit').textContent=limit===null?'The trial already falls short of covering first-year costs.':
+        limit===0?'Even one extra correction each week would take you below break-even.':
+        'Up to '+p.amount(limit)+' of '+p.amount(count)+' cases per week could each need another '+extra+' minutes and the time saved would still cover first-year costs.';
       const {minutes,first}=trialResult(p.inputs,count,before,after);
       const minimum=caseThreshold(p.inputs,before,after);
       el('minimum').textContent=minimum===null?'At this pace, no positive case volume covers first-year costs.':

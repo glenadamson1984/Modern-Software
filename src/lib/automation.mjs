@@ -17,6 +17,17 @@ export function caseThreshold({weeks,hourly,setup,monthly},before,after){
   return value===0?null:Math.ceil(cost*600/value);
 }
 
+// How many additional manual corrections can the weekly time saving absorb?
+export function correctionLimit({weeks,hourly,setup,monthly},count,before,after,extra){
+  const saved=count*(Math.round(before*10)-Math.round(after*10));
+  const rate=weeks*Math.round(hourly*100);
+  const cost=Math.round(setup*100)+12*Math.round(monthly*100);
+  if(!rate)return cost?null:count;
+  const spare=saved-Math.ceil(cost*600/rate);
+  if(spare<0)return null;
+  return Math.min(count,Math.floor(spare/Math.round(extra*10)));
+}
+
 // Measure the same mix of cases before and after a trial, including rework.
 export function trialResult({weeks,hourly,setup,monthly},count,before,after){
   const minutes=count*(Math.round(before*10)-Math.round(after*10))/10;

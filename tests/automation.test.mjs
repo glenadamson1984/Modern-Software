@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {savings,pilot,trialResult,caseThreshold,cashImpact} from '../src/lib/automation.mjs';
+import {savings,pilot,trialResult,caseThreshold,cashImpact,correctionLimit} from '../src/lib/automation.mjs';
+test('additional corrections consume only the time left after recovering costs',()=>{
+  const {inputs}=savings(new URLSearchParams());
+  assert.equal(correctionLimit(inputs,100,6,3,10),12);
+  assert.equal(correctionLimit({...inputs,setup:inputs.setup+0.01},100,6,3,10),11);
+  assert.equal(correctionLimit(inputs,60,6,3,10),0);
+  assert.equal(correctionLimit(inputs,59,6,3,10),null);
+  assert.equal(correctionLimit(inputs,100,6,3,0.1),100);
+  assert.equal(correctionLimit({...inputs,hourly:0},100,6,3,10),null);
+});
 test('cash impact separates avoided spend from reusable staff capacity',()=>{
   const {inputs}=savings(new URLSearchParams());
   assert.deepEqual(cashImpact(inputs,0),{threshold:50,avoided:0,net:-3600,capacity:288});
