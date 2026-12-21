@@ -12,6 +12,11 @@ const firms=[
   ['Lisburn','Food','Marble Pear Café','Orders','The catering page shows prices per head but no group totals.','Would organisers benefit from comparing two menus for a given headcount?','Sketch a catering calculator']
 ];
 const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
+const demos=new Map([
+  ['Booking',['/demos/salon','Choose a service and stylist. What would a customer need to know before picking a time?','Try the salon booking demo']],
+  ['Quotes',['/tools/quote-builder','Price one sample job. Which details would you need from the customer to complete the quote?','Try the trade quote builder']],
+  ['Orders',['/demos/pizza','Compare collection with delivery. When does the buyer first see the full cost?','Try the food ordering demo']]
+]);
 ---
 <Base title="Lead generation demo for web agencies | Scout" description="Try a free prospecting demo with fictional Northern Ireland businesses. Filter by town and sector, spot website needs and print a follow-up shortlist.">
   <div class="wrap scout">
@@ -51,6 +56,11 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
             <label>Next task<select aria-label={'Next task for '+name}><option>{task}</option><option>Check the mobile journey</option><option>Discuss with the team</option></select></label>
             <label>Follow up<select aria-label={'Follow up for '+name}><option>Today</option><option>Tomorrow</option><option>Next week</option></select></label>
             <p class="paper"></p>
+            <details class="prototype">
+              <summary>Explore a possible solution</summary>
+              <p>{demos.get(need)![1]}</p>
+              <a href={demos.get(need)![0]} target="_blank" rel="noopener">{demos.get(need)![2]} ↗ <small>(new tab)</small></a>
+            </details>
           </div>
         </article>)}
       </div>
@@ -170,9 +180,12 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
   .question{border-left:3px solid #ffab98;padding-left:14px}
   .add{width:100%}
   .task label{margin-top:14px}
+  .prototype{margin-top:16px;border-top:1px solid #bacbbd;padding-top:8px;font-size:16px}
+  .prototype summary{cursor:pointer;font-weight:650;padding:12px 0}
+  .prototype a{display:inline-block;padding:8px 0;color:#15543d;text-decoration:underline;text-underline-offset:3px}
   .paper,.scout [hidden]{display:none}
   @media print{
-    .queue{display:none}
+    .queue,.prototype{display:none}
     :global(body:has(.scout) #ad-preferences){display:none!important}
     :global(body:has(.scout) header),:global(body:has(.scout) footer),.filters,.bar a,.desk>.bar,.scout>section,.scout>p:not(.note),#empty,.scout button,.task label{display:none!important}
     .scout,.desk,.grid{display:block;background:white;color:black;width:100%;padding:0;margin:0}
