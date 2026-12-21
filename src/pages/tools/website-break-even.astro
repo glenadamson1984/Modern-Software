@@ -53,6 +53,7 @@ const fields=[
         <h3 id="ceiling"></h3>
         <p id="basis"></p>
         <p id="campaign"></p>
+        <p id="wins-needed"></p>
         <p id="downside"></p>
         <small>We round customers and pennies down. Aim below the ceiling to leave room for profit and unexpected costs.</small>
       </aside>
@@ -139,6 +140,7 @@ function updateCeiling(win:number,contribution:number,spend:number){
   el('ceiling').textContent=result?format(result.pence):'Enter 1 to 1,000,000 whole enquiries';
   el('basis').textContent='';
   el('campaign').textContent='';
+  el('wins-needed').textContent='';
   el('downside').textContent='';
   if(!result)return;
   el('basis').textContent='Customers won at '+win+'%: '+number(result.customers)+'. '+(result.balance<0?
@@ -155,6 +157,15 @@ function updateCeiling(win:number,contribution:number,spend:number){
       return net===0?'break even':format(Math.abs(net))+(net<0?' short':' left over');
     };
     el('campaign').textContent='Year one including the '+format(cost)+' campaign — '+outcome(result.balance)+'.';
+    const required=spend*100+cost;
+    const wins=required===0?0:Math.ceil(required/(contribution*100));
+    el('wins-needed').textContent=wins>leads?
+      'Even winning every enquiry would leave you '+format(required-leads*contribution*100)+' short.':
+      wins===0?'There are no costs to recover.':
+      'To cover both costs, win at least '+number(wins)+' of '+number(leads)+' enquiries. '+
+      (wins>result.customers?'That’s '+number(wins-result.customers)+' more than forecast.':
+      wins===result.customers?'Every forecast win counts.':
+      'You could lose '+number(result.customers-wins)+' of your forecast wins and still cover costs.');
     if(win)el('downside').textContent='At a '+lower+'% win rate with the same campaign — '+outcome(downside.balance)+'.';
   }
 }
