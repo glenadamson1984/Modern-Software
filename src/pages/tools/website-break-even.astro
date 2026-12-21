@@ -43,6 +43,8 @@ const fields=[
     <div class="columns">
       <div>
         <label><span>Campaign enquiries in year one</span><input id="volume" type="number" min="1" max="1000000" required value="96"/></label>
+        <label><span>Quoted cost per enquiry (£)</span><input id="lead-price" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" placeholder="Optional"/></label>
+        <p>Comparing an agency quote? Include fees in the cost per enquiry. For a fixed campaign, divide the full quote by the expected number of genuine enquiries.</p>
         <p>At 96 enquiries and a 25% win rate, 24 customers contribute £7,200 at £300 each. After £3,600 of website costs, that leaves £37.50 per enquiry before profit.</p>
         <a href="/demos/prospecting">Try shortlisting fictional prospects in Scout →</a>
       </div>
@@ -50,6 +52,7 @@ const fields=[
         <span class="eyebrow">BREAK-EVEN COST PER LEAD</span>
         <h3 id="ceiling"></h3>
         <p id="basis"></p>
+        <p id="campaign"></p>
         <p id="downside"></p>
         <small>We round customers and pennies down. Aim below the ceiling to leave room for profit and unexpected costs.</small>
       </aside>
@@ -128,18 +131,32 @@ const form=document.querySelector<HTMLFormElement>('#assumptions')!;
 const el=(id:string)=>document.getElementById(id)!;
 const number=(v:number|null)=>v===null?'Unreachable':v.toLocaleString('en-GB');
 const volume=document.querySelector<HTMLInputElement>('#volume')!;
+const price=document.querySelector<HTMLInputElement>('#lead-price')!;
 function updateCeiling(win:number,contribution:number,spend:number){
   const leads=volume.valueAsNumber;
   const result=volume.validity.valid?leadCeiling(leads,win,contribution,spend):null;
   const format=(pence:number)=>(pence/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
   el('ceiling').textContent=result?format(result.pence):'Enter 1 to 1,000,000 whole enquiries';
   el('basis').textContent='';
+  el('campaign').textContent='';
   el('downside').textContent='';
   if(!result)return;
   el('basis').textContent='Customers won at '+win+'%: '+number(result.customers)+'. '+(result.balance<0?
     'You’re £'+number(-result.balance)+' short before advertising.':'You have £'+number(result.balance)+' left for advertising across the year.');
   const lower=Math.floor(win/2);
-  if(win)el('downside').textContent='If only '+lower+'% convert, the ceiling is '+format(leadCeiling(leads,lower,contribution,spend)!.pence)+' per lead.';
+  const downside=leadCeiling(leads,lower,contribution,spend)!;
+  if(win)el('downside').textContent='If only '+lower+'% convert, the ceiling is '+format(downside.pence)+' per lead.';
+  if(!price.validity.valid){
+    el('campaign').textContent='Enter £0 to £1,000,000 with up to two decimal places.';
+  }else if(price.value){
+    const cost=Math.round(price.valueAsNumber*100)*leads;
+    const outcome=(balance:number)=>{
+      const net=balance*100-cost;
+      return net===0?'break even':format(Math.abs(net))+(net<0?' short':' left over');
+    };
+    el('campaign').textContent='Year one including the '+format(cost)+' campaign — '+outcome(result.balance)+'.';
+    if(win)el('downside').textContent='At a '+lower+'% win rate with the same campaign — '+outcome(downside.balance)+'.';
+  }
 }
 function update(){
   const invalid=form.querySelector<HTMLInputElement>('input:invalid');
@@ -163,7 +180,8 @@ form.oninput=update;
 results.oninput=update;
 results.onsubmit=e=>e.preventDefault();
 volume.oninput=update;
-form.onreset=()=>{results.reset();volume.value=volume.defaultValue;setTimeout(update,0)};
+price.oninput=update;
+form.onreset=()=>{results.reset();volume.value=volume.defaultValue;price.value='';setTimeout(update,0)};
 update();
 </script>
 <style>
