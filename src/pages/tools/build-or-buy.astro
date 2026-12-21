@@ -38,6 +38,16 @@ const groups=[
       <div id="teams">{[0,1].map(()=><div class="line"><span></span><b></b></div>)}</div>
      </div>
     </div>
+    <details id="renewals" hidden>
+      <summary>What licence price should I negotiate?</summary>
+      <p>Try an annual rise on the price per user. The first increase starts in year two. We round each renewed price to the nearest penny and keep other costs fixed. This separate example leaves the main comparison unchanged.</p>
+      <label><span>Annual licence increase (%)</span><input id="rise" type="number" min="0" max="25" required value="5"/></label>
+      <div role="status">
+        <p id="renewed"></p>
+        <p id="ceiling"></p>
+      </div>
+      <p>Ask the supplier to confirm the starting price, a cap on annual increases and whether you can reduce the number of paid users at renewal.</p>
+    </details>
     <a class="button" href="/contact?service=Bespoke%20software">Discuss the options with Glen ↗</a>
     <button id="print-plan" type="button" disabled>Print or save as PDF</button>
    </aside>
@@ -50,20 +60,33 @@ const groups=[
  </section>
 </Base>
 <script>
- import {compareCosts,yearlyCosts} from '../../lib/ownership.mjs';
+ import {compareCosts,yearlyCosts,renewalScenario} from '../../lib/ownership.mjs';
  const form=document.querySelector<HTMLFormElement>('#inputs')!;
  const el=(id:string)=>document.getElementById(id)!;
  const printPlan=document.querySelector<HTMLButtonElement>('#print-plan')!;
  printPlan.onclick=()=>window.print();
  const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
+ const precise=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+ const rise=el('rise') as HTMLInputElement;
  function update(){
   const valid=form.checkValidity();
   printPlan.disabled=!valid;
   el('figures').hidden=!valid;
+  el('renewals').hidden=!valid;
   el('period').textContent='TOTAL COST';
   if(!valid){el('summary').textContent='Check the highlighted figures';return;}
   const values=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]));
   const result=compareCosts(values);
+  if(rise.validity.valid){
+    const {cost,maximum}=renewalScenario(values,rise.valueAsNumber);
+    el('renewed').textContent=(values.years===1?'No renewal in year one. ':'')+
+      'Subscription total including setup and extras '+precise.format(cost)+'. Increase over flat pricing '+precise.format(cost-result.buy)+'.';
+    el('ceiling').textContent=maximum===null?'Setup and extras alone exceed the cost of building.':
+      'To match or beat the bespoke total, start at '+precise.format(maximum)+' per user per month or less.';
+  }else{
+    el('renewed').textContent='Enter a whole percentage from 0 to 25.';
+    el('ceiling').textContent='';
+  }
   el('period').textContent='TOTAL OVER '+values.years+(values.years===1?' YEAR':' YEARS');
   el('summary').textContent=result.summary;
   el('crossover').textContent=result.crossover;
@@ -91,7 +114,8 @@ const groups=[
    line.querySelector('b')!.textContent=compareCosts({...values,users}).summary;
   });
  }
- form.oninput=update;form.onreset=()=>requestAnimationFrame(update);
+ rise.oninput=update;
+ form.oninput=update;form.onreset=()=>{rise.value=rise.defaultValue;requestAnimationFrame(update)};
  form.onsubmit=e=>e.preventDefault();update();
 </script>
 <style>
@@ -110,8 +134,8 @@ const groups=[
  @media(max-width:780px){.grid{grid-template-columns:1fr}}
  .paper{display:none}
  #seats{color:var(--mint);font-weight:600}
- #timeline{margin:20px 0;font-size:16px}
- #timeline summary{cursor:pointer;color:var(--mint);font-weight:600;padding:8px 0}
+ #timeline,#renewals{margin:20px 0;font-size:16px;overflow-wrap:anywhere}
+ #timeline summary,#renewals summary{cursor:pointer;color:var(--mint);font-weight:600;padding:8px 0}
  #years{padding:0;list-style:none}
  #years :global(li){border-top:1px solid var(--line);padding:12px 0;line-height:1.6;font-variant-numeric:tabular-nums}
  #years :global(span){color:var(--mint)}
@@ -119,7 +143,7 @@ const groups=[
  #print-plan:disabled{opacity:.55;cursor:default}
  @media print{
   @page{size:A4;margin:16mm}
-  #timeline{display:none}
+  #timeline,#renewals{display:none}
   :global(body > :not(main)),.compare>a,.compare>p:not(.paper),.compare>h2,button,#print-plan,.button,.bar{display:none!important}
   :global(html),:global(body),:global(main),.compare,aside{background:white!important;color:black!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;overflow:visible!important}
   .compare *{color:black!important;letter-spacing:normal;line-height:1.3}

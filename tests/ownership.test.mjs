@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareCosts,yearlyCosts} from '../src/lib/ownership.mjs';
+import {compareCosts,yearlyCosts,renewalScenario} from '../src/lib/ownership.mjs';
 const sample={users:20,licence:45,setup:1500,extras:100,build:18000,support:350,years:3};
+test('renewal ceiling includes setup once and rounds each seat at each renewal',()=>{
+ assert.deepEqual(renewalScenario(sample,0),{maximum:35.41,cost:37500});
+ assert.equal(renewalScenario(sample,10).cost,40848);
+ assert.equal(renewalScenario({...sample,years:1},20).cost,13500);
+ assert.equal(renewalScenario({...sample,setup:40000},5).maximum,null);
+ assert.equal(renewalScenario({...sample,setup:27000},5).maximum,0);
+ const {maximum}=renewalScenario(sample,5);
+ const bill=(a,b,c)=>5100+240*(a+b+c);
+ assert.equal(maximum,33.70);
+ assert.ok(bill(33.70,35.39,37.16)<=30600);
+ assert.ok(bill(33.71,35.40,37.17)>30600);
+});
 test('year-end costs include setup once and show changes in the cheaper option',()=>{
  assert.deepEqual(yearlyCosts(sample),[
    {years:1,buy:13500,bespoke:22200,difference:-8700},

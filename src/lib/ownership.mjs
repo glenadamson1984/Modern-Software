@@ -1,3 +1,25 @@
+// The supplier rounds each renewed monthly seat price to the nearest penny.
+export function renewalScenario({users,licence,setup,extras,build,support,years},rise){
+ const fixed=setup+extras*12*years;
+ const budget=(build+support*12*years-fixed)*100;
+ const total=initial=>{
+   let price=initial,sum=0;
+   for(let year=0;year<years;year++){
+     sum+=price*users*12;
+     price=Math.round(price*(100+rise)/100);
+   }
+   return sum;
+ };
+ // Find the largest starting price in pennies that stays within the build budget.
+ let low=0,high=Math.floor(budget/(12*years*users));
+ while(low<=high){
+   const mid=Math.floor((low+high)/2);
+   if(total(mid)<=budget)low=mid+1;
+   else high=mid-1;
+ }
+ return {maximum:high<0?null:high/100,cost:fixed+total(licence*100)/100};
+}
+
 const gbp=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
 export function yearlyCosts(inputs){
  return Array.from({length:inputs.years},(_,index)=>{
