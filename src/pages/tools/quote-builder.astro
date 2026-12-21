@@ -44,6 +44,7 @@ import Base from '../../layouts/Base.astro';
           <label>Target margin (%)<input id="target-margin" type="number" min="0" max="99.99" step="0.01" inputmode="decimal" placeholder="e.g. 30"/></label>
         </div>
         <p id="margin-result" role="status"></p>
+        <p id="flexibility" role="status"></p>
       </fieldset>
       <label>Scope, terms or valid until<textarea id="terms" maxlength="1200" rows="3" placeholder="What’s included and how long the price stands"></textarea></label>
     </section>
@@ -70,6 +71,8 @@ import Base from '../../layouts/Base.astro';
   <section class="wrap example">
     <h2>A worked example</h2>
     <p>For a small repair, 3½ hours at £42 comes to £147. Two fittings at £18.75 add £37.50, bringing the quote to £184.50 before any VAT. Each line rounds to the nearest penny before the optional percentage applies to the subtotal.</p>
+    <h2>How much can I discount a job and keep my margin?</h2>
+    <p>Say the repair costs you £100 and you want a 30% margin. Divide £100 by 0.70 and round up to £142.86. On a £184.50 quote, that leaves £41.64 for a discount. If you keep the price fixed instead, costs can rise by £29.15 before you miss the same target. Recheck the figures if both change.</p>
     <h2>How do I show a deposit on a quote?</h2>
     <p>On a total of £184.50, a 25% deposit rounds to £46.13. Subtract that amount from the total to get a balance of £138.37. The PDF shows the proposed split. It does not record a payment or collect money.</p>
     <h2>What happens when they say yes?</h2>
@@ -78,7 +81,7 @@ import Base from '../../layouts/Base.astro';
   </section>
 </Base>
 <script>
- import {quote,money,marginCheck,paymentSplit} from '../../lib/quote.mjs';
+ import {quote,money,marginCheck,paymentSplit,quoteFlexibility} from '../../lib/quote.mjs';
  const el=(id:string)=>document.getElementById(id)!;
  const val=(id:string)=>(el(id) as HTMLInputElement).value.trim();
  const rows=()=>Array.from(document.querySelectorAll<HTMLFieldSetElement>('#rows fieldset'));
@@ -97,6 +100,7 @@ import Base from '../../layouts/Base.astro';
    el('payments').replaceChildren();
    printButton.disabled=true;
    const check=el('margin-result');
+   el('flexibility').textContent='';
    check.textContent='';
    let result;
    try{result=quote(parts,val('vat'))}
@@ -109,6 +113,11 @@ import Base from '../../layouts/Base.astro';
          '. Minimum before VAT for your target is '+money(m.minimum)+'. '+
          (m.gap?'Increase the subtotal by '+money(m.gap)+' to reach it.':'This quote meets your target.');
        check.dataset.short=String(m.gap>0);
+       if(!m.gap){
+         const {discount,overrun}=quoteFlexibility(result.subtotal,val('job-cost'),val('target-margin'));
+         el('flexibility').textContent='Maximum discount before VAT at current cost: '+money(discount)+
+           '. Or keep the quoted price and absorb up to '+money(overrun)+' in extra costs. These alternatives do not change the customer quote.';
+       }
      }catch{check.textContent='Enter both your cost and a target from 0 to 99.99%, with up to two decimal places.'}
    }
    result.items.forEach((item,i)=>{

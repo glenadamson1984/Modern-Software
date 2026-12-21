@@ -14,6 +14,12 @@ export function marginCheck(subtotal,cost,target){
  return {profit,minimum,gap:Math.max(0,minimum-subtotal),
    percent:subtotal?profit*100/subtotal:null};
 }
+export function quoteFlexibility(subtotal,cost,target){
+ const {minimum}=marginCheck(subtotal,cost,target);
+ const share=10000-hundredths(target,99.99);
+ const maxCost=Math.floor(subtotal/10000)*share+Math.floor((subtotal%10000)*share/10000);
+ return {discount:Math.max(0,subtotal-minimum),overrun:Math.max(0,maxCost-hundredths(cost,999999999))};
+}
 function hundredths(input,max){
  const value=String(input).trim();
  if(!/^\d+(?:\.\d{1,2})?$/.test(value)||Number(value)>max)throw new RangeError('Invalid amount');
