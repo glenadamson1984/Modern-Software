@@ -18,7 +18,7 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
     <div class="bar"><a href="/demos">← All demos</a><span>SCOUT &nbsp; / &nbsp; FICTIONAL DATA</span></div>
     <h1>Find your next <em>website project.</em></h1>
     <p>Try Belfast and Salons. Look for a problem a customer might face, then shortlist a business and choose a follow-up task.</p>
-    <p class="note">All nine businesses and observations are invented. Nothing is searched online or sent. Refreshing clears your choices.</p>
+    <p class="note">All nine businesses and observations are invented. Nothing is searched online or sent. Refreshing clears your choices. Download a CSV to keep a copy of your sample tasks.</p>
     <noscript>Enable JavaScript to filter the examples and plan tasks.</noscript>
     <div class="desk">
       <div class="filters">
@@ -27,7 +27,14 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
         <button id="saved" aria-pressed="false">Shortlist <span>0</span></button>
         <button id="clear">Clear filters</button>
       </div>
-      <div class="bar"><span role="status" id="count">{firms.length} examples</span><button id="print" disabled>Print full shortlist ↗</button></div>
+      <div class="bar"><span role="status" id="count">{firms.length} examples</span>
+        <div class="bar"><button id="export" disabled>Download full shortlist (CSV)</button><button id="print" disabled>Print full shortlist ↗</button></div>
+      </div>
+      <div class="queue" hidden>
+        <strong>Follow-ups across the full shortlist</strong>
+        <span id="workload" role="status"></span>
+        <p>The spreadsheet lists today’s tasks first, including businesses hidden by your filters. Each row includes the observation, a question to check and your chosen task.</p>
+      </div>
       <p id="empty" hidden>Nothing here yet. Clear the filters and select “Shortlist” on a business to plan a task.</p>
       <div class="grid">
       {firms.map(([town,sector,name,need,evidence,question,task],i)=>
@@ -57,7 +64,30 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
   const sector=root.querySelector<HTMLSelectElement>('#sector')!;
   const saved=root.querySelector<HTMLButtonElement>('#saved')!;
   const print=root.querySelector<HTMLButtonElement>('#print')!;
+  const download=root.querySelector<HTMLButtonElement>('#export')!;
+  const queue=root.querySelector<HTMLElement>('.queue')!;
   const cards=Array.from(root.querySelectorAll<HTMLElement>('article'));
+  const periods=Array.from(cards[0].querySelectorAll('select')[1].options,o=>o.text);
+  function shortlist(){
+    return cards.filter(card=>card.classList.contains('picked')).map(card=>{
+      const [task,when]=card.querySelectorAll('select');
+      return {when:when.selectedIndex,values:[
+        'Fictional example',card.querySelector('h2')!.textContent!,card.dataset.town!,card.dataset.sector!,
+        card.querySelector('.tag')!.textContent!,card.querySelector('p')!.textContent!,
+        card.querySelector('.question')!.lastChild!.textContent!,task.value,when.value
+      ]};
+    }).sort((a,b)=>a.when-b.when);
+  }
+  download.onclick=()=>{
+    const rows=[['Source','Business','Town','Sector','Need','Observation','Question','Next task','Follow up'],
+      ...shortlist().map(item=>item.values)];
+    const csv=rows.map(row=>row.map(value=>'"'+value.replaceAll('"','""')+'"').join(',')).join('\r\n');
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    link.download='scout-fictional-shortlist.csv';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
   let onlySaved=false;
   function render(){
     let total=0,shown=0;
@@ -74,7 +104,9 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
     }
     saved.setAttribute('aria-pressed',String(onlySaved));
     saved.querySelector('span')!.textContent=String(total);
-    print.disabled=!total;
+    print.disabled=download.disabled=queue.hidden=!total;
+    const tasks=shortlist();
+    root.querySelector('#workload')!.textContent=periods.map((name,i)=>name+' '+tasks.filter(t=>t.when===i).length).join(' · ');
     root.querySelector('#count')!.textContent=shown+(shown===1?' example':' examples')+' · '+total+' shortlisted overall';
     root.querySelector<HTMLElement>('#empty')!.hidden=shown!==0;
   }
@@ -106,6 +138,9 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
   button:focus-visible,select:focus-visible{outline:3px solid #276cc3;outline-offset:2px}
   #saved span{display:inline-block;min-width:24px;border-radius:20px;background:#c6f2cb;color:#19392e}
   .desk>.bar{margin:14px 0;font-size:15px}
+  .queue{border-left:4px solid #296451;padding:10px 14px;margin-bottom:18px;background:white}
+  .queue p{font-size:15px;margin:6px 0 0}
+  #workload{font-weight:650}
   .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));align-items:start}
   article{min-width:0;background:white;padding:clamp(16px,2vw,26px);border-radius:14px;border:2px solid transparent}
   article.picked{border-color:#29775e}
@@ -120,6 +155,7 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
   .task label{margin-top:14px}
   .paper,.scout [hidden]{display:none}
   @media print{
+    .queue{display:none}
     :global(body:has(.scout) #ad-preferences){display:none!important}
     :global(body:has(.scout) header),:global(body:has(.scout) footer),.filters,.bar a,.desk>.bar,.scout>section,.scout>p:not(.note),#empty,.scout button,.task label{display:none!important}
     .scout,.desk,.grid{display:block;background:white;color:black;width:100%;padding:0;margin:0}
