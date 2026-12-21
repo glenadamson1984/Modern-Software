@@ -33,6 +33,9 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
       <div class="queue" hidden>
         <strong>Follow-ups across the full shortlist</strong>
         <span id="workload" role="status"></span>
+        <label>Show follow-ups
+          <select id="due"><option value="">All dates</option></select>
+        </label>
         <p>The spreadsheet lists today’s tasks first, including businesses hidden by your filters. Each row includes the observation, a question to check and your chosen task.</p>
       </div>
       <p id="empty" hidden>Nothing here yet. Clear the filters and select “Shortlist” on a business to plan a task.</p>
@@ -68,6 +71,8 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
   const queue=root.querySelector<HTMLElement>('.queue')!;
   const cards=Array.from(root.querySelectorAll<HTMLElement>('article'));
   const periods=Array.from(cards[0].querySelectorAll('select')[1].options,o=>o.text);
+  const due=root.querySelector<HTMLSelectElement>('#due')!;
+  for(const period of periods)due.add(new Option(period,period));
   function shortlist(){
     return cards.filter(card=>card.classList.contains('picked')).map(card=>{
       const [task,when]=card.querySelectorAll('select');
@@ -95,6 +100,7 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
       const selected=card.classList.contains('picked');
       if(selected)total++;
       card.hidden=(onlySaved&&!selected)||!!(town.value&&card.dataset.town!==town.value)||!!(sector.value&&card.dataset.sector!==sector.value);
+      if(due.value&&card.querySelectorAll('select')[1].value!==due.value)card.hidden=true;
       if(!card.hidden)shown++;
       const button=card.querySelector<HTMLButtonElement>('.add')!;
       button.setAttribute('aria-pressed',String(selected));
@@ -105,14 +111,25 @@ const choices=(i:number)=>[...new Set(firms.map(f=>f[i]))].sort();
     saved.setAttribute('aria-pressed',String(onlySaved));
     saved.querySelector('span')!.textContent=String(total);
     print.disabled=download.disabled=queue.hidden=!total;
+    if(!total)due.value='';
     const tasks=shortlist();
     root.querySelector('#workload')!.textContent=periods.map((name,i)=>name+' '+tasks.filter(t=>t.when===i).length).join(' · ');
     root.querySelector('#count')!.textContent=shown+(shown===1?' example':' examples')+' · '+total+' shortlisted overall';
-    root.querySelector<HTMLElement>('#empty')!.hidden=shown!==0;
+    const empty=root.querySelector<HTMLElement>('#empty')!;
+    empty.hidden=shown!==0;
+    empty.textContent=due.value?'No matching follow-ups. Choose another date or clear the filters.':
+      'Nothing here yet. Clear the filters and select “Shortlist” on a business to plan a task.';
   }
-  root.addEventListener('change',render);
-  saved.onclick=()=>{onlySaved=!onlySaved;town.value=sector.value='';render()};
-  root.querySelector<HTMLButtonElement>('#clear')!.onclick=()=>{town.value=sector.value='';onlySaved=false;render()};
+  root.addEventListener('change',event=>{
+    if(event.target===due&&due.value){
+      onlySaved=true;
+      town.value=sector.value='';
+    }
+    render();
+    if(event.target instanceof HTMLSelectElement&&event.target.closest('article')?.hidden)due.focus();
+  });
+  saved.onclick=()=>{onlySaved=!onlySaved;town.value=sector.value=due.value='';render()};
+  root.querySelector<HTMLButtonElement>('#clear')!.onclick=()=>{town.value=sector.value=due.value='';onlySaved=false;render()};
   for(const card of cards)card.querySelector<HTMLButtonElement>('.add')!.onclick=()=>{
     card.classList.toggle('picked');render();if(card.hidden)saved.focus();
   };
