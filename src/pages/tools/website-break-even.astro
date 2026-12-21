@@ -37,6 +37,24 @@ const fields=[
       <a class="button" href="/contact?service=Websites%20%26%20digital%20platforms">Discuss your enquiry process ↗</a>
     </aside>
   </div>
+  <section id="lead-cost">
+    <h2>How much can you spend per lead?</h2>
+    <p>Imagine a campaign has to cover the whole website in year one. Count genuine new enquiries from that campaign alone. Leave its ad spend out of the monthly costs above so you only count it once.</p>
+    <div class="columns">
+      <div>
+        <label><span>Campaign enquiries in year one</span><input id="volume" type="number" min="1" max="1000000" required value="96"/></label>
+        <p>At 96 enquiries and a 25% win rate, 24 customers contribute £7,200 at £300 each. After £3,600 of website costs, that leaves £37.50 per enquiry before profit.</p>
+        <a href="/demos/prospecting">Try shortlisting fictional prospects in Scout →</a>
+      </div>
+      <aside aria-live="polite">
+        <span class="eyebrow">BREAK-EVEN COST PER LEAD</span>
+        <h3 id="ceiling"></h3>
+        <p id="basis"></p>
+        <p id="downside"></p>
+        <small>We round customers and pennies down. Aim below the ceiling to leave room for profit and unexpected costs.</small>
+      </aside>
+    </div>
+  </section>
   <section id="actual" hidden>
     <h2>Where are you losing enquiries?</h2>
     <p>Choose a past month where you know the outcome of each enquiry. Count website visits, how many led to a genuine enquiry and how many of those enquiries became new customers. Count each visit once per step. Use extra business attributable to the site.</p>
@@ -70,7 +88,7 @@ const fields=[
 </article>
 </Base>
 <script>
-import {websiteTarget,compareMonth,trafficGap} from '../../lib/website-target.mjs';
+import {websiteTarget,compareMonth,trafficGap,leadCeiling} from '../../lib/website-target.mjs';
 const results=document.querySelector<HTMLFormElement>('#results')!;
 const actions={
   reach:'Check that visits are being measured. Then look at which service pages appear for relevant searches.',
@@ -109,14 +127,30 @@ function compare(target:number|null,enquiries:number|null,win:number){
 const form=document.querySelector<HTMLFormElement>('#assumptions')!;
 const el=(id:string)=>document.getElementById(id)!;
 const number=(v:number|null)=>v===null?'Unreachable':v.toLocaleString('en-GB');
+const volume=document.querySelector<HTMLInputElement>('#volume')!;
+function updateCeiling(win:number,contribution:number,spend:number){
+  const leads=volume.valueAsNumber;
+  const result=volume.validity.valid?leadCeiling(leads,win,contribution,spend):null;
+  const format=(pence:number)=>(pence/100).toLocaleString('en-GB',{style:'currency',currency:'GBP'});
+  el('ceiling').textContent=result?format(result.pence):'Enter 1 to 1,000,000 whole enquiries';
+  el('basis').textContent='';
+  el('downside').textContent='';
+  if(!result)return;
+  el('basis').textContent='Customers won at '+win+'%: '+number(result.customers)+'. '+(result.balance<0?
+    'You’re £'+number(-result.balance)+' short before advertising.':'You have £'+number(result.balance)+' left for advertising across the year.');
+  const lower=Math.floor(win/2);
+  if(win)el('downside').textContent='If only '+lower+'% convert, the ceiling is '+format(leadCeiling(leads,lower,contribution,spend)!.pence)+' per lead.';
+}
 function update(){
   const invalid=form.querySelector<HTMLInputElement>('input:invalid');
   el('targets').hidden=!!invalid;
   el('actual').hidden=!!invalid;
+  el('lead-cost').hidden=!!invalid;
   if(invalid){el('total').textContent='Check your figures';return}
   const val=(name:string)=>(form.elements.namedItem(name) as HTMLInputElement).valueAsNumber;
   const inputs={build:val('build'),monthly:val('monthly'),contribution:val('contribution'),win:val('win'),contact:val('contact')};
   const plan=websiteTarget(inputs);
+  updateCeiling(inputs.win,inputs.contribution,plan.spend);
   compare(plan.customers,plan.enquiries,inputs.win);
   el('total').textContent='£'+number(plan.spend)+' to cover';
   for(const id of ['customers','enquiries','visits'] as const)el(id).textContent=number(plan[id]);
@@ -128,7 +162,8 @@ form.onsubmit=e=>e.preventDefault();
 form.oninput=update;
 results.oninput=update;
 results.onsubmit=e=>e.preventDefault();
-form.onreset=()=>{results.reset();setTimeout(update,0)};
+volume.oninput=update;
+form.onreset=()=>{results.reset();volume.value=volume.defaultValue;setTimeout(update,0)};
 update();
 </script>
 <style>

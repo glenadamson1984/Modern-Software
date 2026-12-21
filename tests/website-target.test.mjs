@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {websiteTarget,compareMonth,trafficGap} from '../src/lib/website-target.mjs';
+import {websiteTarget,compareMonth,trafficGap,leadCeiling} from '../src/lib/website-target.mjs';
+test('lead ceiling covers the website first and floors wins and pennies',()=>{
+  assert.deepEqual(leadCeiling(96,25,300,3600),{customers:24,balance:3600,pence:3750});
+  assert.deepEqual(leadCeiling(96,12,300,3600),{customers:11,balance:-300,pence:0});
+  assert.equal(leadCeiling(3,50,100,0).pence,3333);
+  assert.equal(leadCeiling(48,25,300,3600).pence,0);
+  for(const n of [0,-1,NaN,1.5])assert.equal(leadCeiling(n,25,300,3600),null);
+});
 test('steady month targets round up and flag impossible enquiry counts',()=>{
   assert.deepEqual(trafficGap(200,1,48),{required:4,extra:3,shortfall:0,percent:2});
   assert.deepEqual(trafficGap(0,0,49),{required:5,extra:5,shortfall:5,percent:null});

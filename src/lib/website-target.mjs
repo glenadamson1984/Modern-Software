@@ -1,3 +1,11 @@
+// Deduct fixed costs once, then round down to avoid overspending by a penny per lead.
+export function leadCeiling(leads,win,contribution,spend){
+  if(![leads,win,contribution,spend].every(n=>Number.isSafeInteger(n)&&n>=0)||!leads||win>100)return null;
+  const customers=Math.floor(leads*win/100);
+  const balance=customers*contribution-spend;
+  return {customers,balance,pence:Math.floor(Math.max(0,balance)*100/leads)};
+}
+
 // Hold monthly traffic constant and use the planned close rate, even if last month had no wins.
 export function trafficGap(visits,leads,annualEnquiries){
   if(annualEnquiries===null)return null;
