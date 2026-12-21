@@ -1,63 +1,97 @@
 ---
 import Base from '../../layouts/Base.astro';
+const goals=[
+  ['Plan a project','Compare an app, website or business system. Estimate the build, then check whether a subscription could cost less.','project'],
+  ['Find customers','Work out what you can spend per enquiry. Try a sample prospect list, then track a deal in the sales demo.','sales'],
+  ['Price a job','Check your margin, prepare a quote and try scheduling the job. See whether automating repeat work could pay off.','jobs']
+];
 ---
 <Base title="Free business software planning tools" description="Try free tools from Modern Software to plan a website, mobile app or business system. Explore UK project costs without signing up.">
   <section class="wrap page-hero">
     <span class="eyebrow">FREE TOOLS / MODERN SOFTWARE</span>
     <h1>Plan your next <em>project.</em></h1>
     <p>Try out an idea before you commission it. No sign-up or email required.</p>
-    <div class="actions"><a href="/insights/website-or-mobile-app#finder">Unsure whether you need a website or an app? Try the project finder →</a></div>
-    <a class="tool" href="/tools/cost-calculator">
+    <nav id="goals" hidden aria-label="Filter tools by goal">
+      <button type="button" aria-pressed="true" data-goal="">All tools</button>
+      {goals.map(([label,,key])=><button type="button" aria-pressed="false" data-goal={key}>{label}</button>)}
+    </nav>
+    <div id="suggestion" role="status">{goals.map(([,text,key])=><p hidden data-items={key}>{text}</p>)}</div>
+    <div class="actions" data-items="project"><a href="/insights/website-or-mobile-app#finder">Unsure whether you need a website or an app? Try the project finder →</a></div>
+    <a class="tool" data-items="project" href="/tools/cost-calculator">
       <div><span class="eyebrow">01 / PROJECT PLANNING</span>
         <h2>Website &amp; app cost calculator</h2>
         <p>Pick features, set a day rate and see a live estimate in pounds. Share the result with your team.</p>
       </div>
       <span class="button">Calculate costs ↗</span>
     </a>
-    <h3>Start with an example</h3>
-    <div class="actions">
+    <h3 data-items="project">Start with an example</h3>
+    <div class="actions" data-items="project">
       <a href="/tools/cost-calculator#type=site&booking=1">Salon bookings →</a>
       <a href="/tools/cost-calculator#type=app&login=1&payment=1">Customer app →</a>
       <a href="/tools/cost-calculator#type=web&admin=1&sync=1">Operations dashboard →</a>
     </div>
-    <a class="tool" href="/tools/automation-savings">
+    <a class="tool" data-items="project jobs" href="/tools/automation-savings">
       <div><span class="eyebrow">02 / BUSINESS AUTOMATION</span>
         <h2>Automation savings calculator</h2>
         <p>Compare hours saved with setup and running costs. Try sales orders, booking reminders or warehouse reports.</p>
       </div>
       <span class="button">Estimate payback ↗</span>
     </a>
-    <a class="tool" href="/tools/quote-builder">
+    <a class="tool" data-items="jobs" href="/tools/quote-builder">
       <div><span class="eyebrow">03 / TRADES &amp; SERVICES</span>
         <h2>Free quote builder</h2>
-        <p>Itemise labour and parts, add optional VAT and print a clean quotation or save it as a PDF.</p>
+        <p>Itemise labour and parts, check your margin privately and show a deposit and balance on the customer PDF.</p>
       </div>
       <span class="button">Create a quote ↗</span>
     </a>
-    <a class="tool" href="/tools/website-break-even">
+    <a class="tool" data-items="sales" href="/tools/website-break-even">
       <div><span class="eyebrow">04 / CUSTOMER ACQUISITION</span>
         <h2>Website break-even calculator</h2>
-        <p>Find the monthly traffic and enquiries needed to cover a website build. See what changes if fewer visitors get in touch.</p>
+        <p>Calculate the traffic needed to cover a website build and the most you can spend per lead before losing money.</p>
       </div>
       <span class="button">Calculate lead targets ↗</span>
     </a>
-    <a class="tool" href="/tools/build-or-buy">
+    <a class="tool" data-items="project" href="/tools/build-or-buy">
       <div><span class="eyebrow">05 / SOFTWARE COSTS</span>
         <h2>Build vs buy software calculator</h2>
         <p>Compare a subscription with bespoke software over time. See how the decision changes as your team grows.</p>
       </div>
       <span class="button">Compare options ↗</span>
     </a>
-    <a class="tool" href="/demos/prospecting">
+    <a class="tool" data-items="sales" href="/demos/prospecting">
       <div><span class="eyebrow">06 / AGENCY DEMO</span>
         <h2>Lead generation for web agencies</h2>
-        <p>Explore nine fictional businesses, identify website needs and print a follow-up plan for your shortlist.</p>
+        <p>Explore nine fictional businesses, identify website needs and download your follow-up plan as a spreadsheet.</p>
       </div>
       <span class="button">Try Scout ↗</span>
     </a>
+    <h2>Try the next step</h2>
+    <div class="actions">
+      <a data-items="jobs" href="/demos/jobs">Schedule a sample job →</a>
+      <a data-items="sales" href="/demos/crm">Track a sample deal →</a>
+      <a data-items="project" href="/insights/choosing-business-software">Compare software suppliers →</a>
+      <a href="/contact?service=Bespoke%20software">Discuss your project with Glen ↗</a>
+    </div>
   </section>
 </Base>
+<script>
+  const controls=document.querySelector<HTMLElement>('#goals')!;
+  const buttons=controls.querySelectorAll<HTMLButtonElement>('button');
+  const items=document.querySelectorAll<HTMLElement>('[data-items]');
+  controls.hidden=false;
+  buttons.forEach(button=>button.onclick=()=>{
+    const goal=button.dataset.goal!;
+    buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
+    items.forEach(item=>item.hidden=goal?!item.dataset.items!.split(' ').includes(goal):item.parentElement?.id==='suggestion');
+  });
+</script>
 <style>
+  [hidden]{display:none!important}
+  #goals{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 18px}
+  #goals button{font:600 16px/1.25 system-ui;min-height:46px;border:1px solid #678c7d;border-radius:24px;background:transparent;color:var(--ink);padding:10px 16px;cursor:pointer}
+  #goals button[aria-pressed=true]{background:var(--mint);color:#172421}
+  #goals button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+  #suggestion p{font-size:18px;max-width:58ch}
   .tool{display:flex;align-items:center;justify-content:space-between;gap:26px;flex-wrap:wrap;padding:clamp(24px,4vw,64px);border-radius:20px;background:linear-gradient(115deg,#263f36,#202523);border:1px solid #456153;margin:44px 0}
   .tool:hover{border-color:var(--mint)}.tool p{max-width:54ch;margin-bottom:0}.tool h2{font-size:clamp(28px,4vw,46px);margin:18px 0}
   .actions{flex-wrap:wrap;color:var(--mint);font-size:16px}

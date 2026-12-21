@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
 const base=new URL('../dist/client/',import.meta.url);
 const pages=['insights/website-or-mobile-app','tools','tools/cost-calculator','tools/automation-savings','tools/quote-builder','demos','demos/jobs','demos/driver','demos/salon','demos/crm','demos/forecast','demos/pizza','website-design-portadown','business-software-craigavon','software-consultancy-belfast','','about','services','portfolio','contact','consultancy','software-development-northern-ireland','website-design-northern-ireland','mobile-app-development','work/loweconex','work/sensoteq','work/terraquest','insights','insights/choosing-business-software','insights/planning-a-business-website','privacy'];
-pages.push('tools/website-break-even','demos/prospecting');
+pages.push('tools/website-break-even','tools/build-or-buy','demos/prospecting');
 test('public pages contain indexable content, unique titles and correct canonical URLs without executing JavaScript',()=>{
  const titles=new Set();
  for(const page of pages){const html=fs.readFileSync(new URL((page?page+'/':'')+'index.html',base),'utf8');
