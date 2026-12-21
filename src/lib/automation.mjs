@@ -1,3 +1,13 @@
+// Staff capacity and avoidable spending are two views of the same hours.
+export function cashImpact({hours,weeks,hourly,percent,setup,monthly},share){
+  const cost=Math.round(setup*100)+12*Math.round(monthly*100);
+  const units=hours*4*weeks*percent;
+  const value=units*Math.round(hourly*100);
+  const threshold=!cost?0:value<cost*400?null:Math.ceil(cost*40000/value);
+  const avoided=Math.round(value*share/40000);
+  return {threshold,avoided:avoided/100,net:(avoided-cost)/100,capacity:units*(100-share)/40000};
+}
+
 // Tenths of a minute per case and costs in pence avoid rounding a whole-case threshold up twice.
 export function caseThreshold({weeks,hourly,setup,monthly},before,after){
   const cost=Math.round(setup*100)+12*Math.round(monthly*100);

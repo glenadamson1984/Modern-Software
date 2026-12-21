@@ -51,6 +51,22 @@ import {fields} from '../../lib/automation.mjs';
         </div>
       </aside>
     </div>
+    <section id="cash" hidden>
+      <h2>Will automation actually reduce payroll costs?</h2>
+      <p>Count only hours you can stop paying for, such as overtime or agency shifts. If everyone works the same paid hours, leave this at zero. This calculation uses the hourly cost above and stays out of shared links.</p>
+      <div class="trial-grid">
+        <div>
+          <label><span>Share of freed hours that cut spending (%)</span><input id="avoidable" type="number" min="0" max="100" value="0" required/></label>
+          <p>For example, if six hours are freed each week and three replace paid overtime, enter 50. The other three hours are available for work such as chasing orders.</p>
+        </div>
+        <div class="readout" aria-live="polite">
+          <span class="eyebrow">YEAR ONE / CASH AFTER COSTS</span>
+          <strong id="net-cash"></strong>
+          <p id="capacity"></p>
+          <div id="cash-threshold"></div>
+        </div>
+      </div>
+    </section>
     <section id="trial" hidden>
       <h2>Did your automation trial pay off?</h2>
       <p>Time a typical batch before and after the change. Include checks and corrections in both averages. This separate calculation uses the working weeks, hourly rate and costs above. Your trial figures stay out of shared links and enquiries.</p>
@@ -84,7 +100,7 @@ import {fields} from '../../lib/automation.mjs';
   </article>
 </Base>
 <script>
-  import {savings,pilot,setupLimits,trialResult,caseThreshold} from '../../lib/automation.mjs';
+  import {savings,pilot,setupLimits,trialResult,caseThreshold,cashImpact} from '../../lib/automation.mjs';
   const el=(id:string)=>document.getElementById(id)!;
   const form=el('inputs') as HTMLFormElement;
   const link=el('review') as HTMLAnchorElement;
@@ -97,6 +113,7 @@ import {fields} from '../../lib/automation.mjs';
     el('result').hidden=!!invalid;
     el('limits').hidden=!!invalid;
     el('trial').hidden=!!invalid;
+    el('cash').hidden=!!invalid;
     if(invalid){
       el('first').textContent='Check your figures';
       el('saved').textContent=invalid.validationMessage;
@@ -105,6 +122,13 @@ import {fields} from '../../lib/automation.mjs';
     const params=new URLSearchParams();
     new FormData(form).forEach((v,k)=>params.set(k,String(v)));
     const p=savings(params);
+    const shareInput=el('avoidable') as HTMLInputElement;
+    const cash=shareInput.validity.valid?cashImpact(p.inputs,shareInput.valueAsNumber):null;
+    el('net-cash').textContent=cash?p.pounds(cash.net):'Enter a whole percentage from 0 to 100';
+    el('capacity').textContent=cash?p.pounds(cash.avoided)+' in avoided spending before software costs. Remaining team capacity this year is '+p.amount(cash.capacity)+' hours.':'';
+    el('cash-threshold').textContent=!cash?'':cash.threshold===null?'Even removing every freed hour from the wage bill would leave a shortfall.':
+      !cash.threshold?'There are no software costs to cover.':
+      'To break even in cash, at least '+cash.threshold+'% of freed hours must cut spending, rounded up to a whole percentage.';
     const times=Array.from(el('trial').querySelectorAll('input'));
     const issue=times.find(t=>!t.validity.valid);
     el('observed').textContent='';
@@ -152,12 +176,14 @@ import {fields} from '../../lib/automation.mjs';
     share=location.origin+location.pathname+'#'+p.query;
   }
   function fill(raw:string){
+    (el('avoidable') as HTMLInputElement).value='0';
     const p=savings(new URLSearchParams(raw));
     for(const [key,v] of Object.entries(p.inputs)) (form.elements.namedItem(key) as HTMLInputElement).value=String(v);
     render();
   }
   form.onsubmit=e=>e.preventDefault();
   el('trial').oninput=render;
+  el('avoidable').oninput=render;
   form.oninput=()=>{history.replaceState(null,'',location.pathname);render()};
   document.querySelectorAll<HTMLButtonElement>('[data-plan]').forEach(b=>b.onclick=()=>{
     const plan=b.dataset.plan!;
@@ -172,14 +198,14 @@ import {fields} from '../../lib/automation.mjs';
   fill(location.hash.slice(1));
 </script>
 <style>
-  #trial{max-width:none;border-bottom:1px solid var(--line);padding-bottom:36px}
-  #trial p{max-width:760px}
+  #trial,#cash{max-width:none;border-bottom:1px solid var(--line);padding-bottom:36px}
+  #trial p,#cash p{max-width:760px}
   #volume{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
   #volume h3{margin:0;font-size:19px}
   #volume p{font-size:15px;line-height:1.5;margin:10px 0 0}
   .trial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
   .readout{padding:22px;background:var(--panel);border:1px solid #456153;border-radius:16px;overflow-wrap:anywhere}
-  #observed{display:block;font-size:30px;color:var(--mint);margin:10px 0}
+  #observed,#net-cash{display:block;font-size:30px;color:var(--mint);margin:10px 0}
   #limits{margin-top:28px;border:1px solid var(--line);border-radius:16px;padding:20px;overflow-wrap:anywhere}
   #limits .row{border-top:1px solid var(--line)}
   #limits b{color:var(--mint)}

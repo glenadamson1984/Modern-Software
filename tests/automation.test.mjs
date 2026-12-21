@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {savings,pilot,trialResult,caseThreshold} from '../src/lib/automation.mjs';
+import {savings,pilot,trialResult,caseThreshold,cashImpact} from '../src/lib/automation.mjs';
+test('cash impact separates avoided spend from reusable staff capacity',()=>{
+  const {inputs}=savings(new URLSearchParams());
+  assert.deepEqual(cashImpact(inputs,0),{threshold:50,avoided:0,net:-3600,capacity:288});
+  assert.deepEqual(cashImpact(inputs,50),{threshold:50,avoided:3600,net:0,capacity:144});
+  assert.deepEqual(cashImpact(inputs,100),{threshold:50,avoided:7200,net:3600,capacity:0});
+  assert.equal(cashImpact({...inputs,setup:3000.01},50).threshold,51);
+  assert.equal(cashImpact({...inputs,hourly:0},0).threshold,null);
+  assert.equal(cashImpact({...inputs,percent:0,monthly:0,setup:0},0).threshold,0);
+});
 test('weekly volume to cover annual costs rounds up at the penny boundary',()=>{
   const p={weeks:48,hourly:25,setup:3000,monthly:50};
   assert.equal(caseThreshold(p,6,3),60);
