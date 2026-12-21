@@ -8,7 +8,7 @@ const groups=[
   {label:'All demos',sectors:[]},
   {label:'Bookings & orders',sectors:['SALON WEBSITE','APPOINTMENTS','FOOD DELIVERY']},
   {label:'Jobs & logistics',sectors:['TRADES','MOBILE DELIVERY APP','LOGISTICS']},
-  {label:'Sales & finance',sectors:['SALES CRM','BUDGETING']}
+  {label:'Sales & finance',sectors:['SALES CRM','BUDGETING','LEAD GENERATION']}
 ];
 const demos=[
   {name:'Round',sector:'MOBILE DELIVERY APP',url:'/demos/driver',driver:true,text:'Try a driver’s morning run. Record a missed stop without signal and reconnect to update the office.'},
@@ -16,6 +16,7 @@ const demos=[
   {name:'Modern Jobs',sector:'TRADES',url:'/demos/jobs',text:'Price a repair, accept the quote and assign an engineer. Follow the job through to completion.'},
   {name:'Modern Warehouse',sector:'LOGISTICS',url:'https://modern-warehouse.vercel.app',img:'/brand/warehouse.jpg',text:'Check incoming parcels against expected deliveries and record discrepancies on a receiving dashboard.'},
   {name:'Slice 49',sector:'FOOD DELIVERY',url:'/demos/pizza',pizza:true,text:'Build a pizza order, compare delivery with collection and track your food from oven to door.'},
+  {name:'Scout',sector:'LEAD GENERATION',url:'/demos/prospecting',scout:true,text:'Find a local business that could use a better website. Review the evidence and plan your next step.'},
   {name:'Northline',sector:'SALES CRM',url:'/demos/crm',crm:true,text:'Find overdue calls, plan follow-ups and see the sales pipeline change as you win a deal.'},
   {name:'Mill Yard',sector:'BUDGETING',url:'/demos/forecast',forecast:true,text:'Compare budget with actuals and see how a new machine or slower sales change six months of cash flow.'},
   {name:'Salon Daybook',sector:'APPOINTMENTS',url:'https://www.glenadamson.co.uk/demos/salon-ops/index.html',img:'/brand/salon.jpg',text:'Filter a stylist’s diary, check clients in and spot appointment clashes before they happen.'}
@@ -34,7 +35,10 @@ const demos=[
       {d.pizza?<div class="slice"><div><Pizza/></div></div>:d.studio?<Image src={studio} width={700} alt="" loading="lazy" format="webp"/>:d.img?<img src={d.img} alt="" width="1117" height="820" loading="lazy"/>:
         d.driver?<div class="route-preview" aria-hidden="true"><RouteMap/><strong>◉ Round &nbsp; / &nbsp; Morning run</strong></div>:
         d.forecast?<div class="chart" aria-hidden="true"><span>MONTH-END CASH</span><div>{[36,44,55,68,83,100].map(h=><i style={'height:'+h+'%'}/>)}</div></div>:
-        d.crm?<div class="sample sales" aria-hidden="true">
+        d.scout?<div class="sample sales" aria-hidden="true">
+          <div><small>BELFAST</small><strong>03</strong><span>Sample firms</span></div>
+          <div><small>SHORTLIST</small><strong>01</strong><span>Booking tools</span></div>
+        </div>:d.crm?<div class="sample sales" aria-hidden="true">
           <div><small>OPEN DEALS</small><strong>£28,000</strong><span>4 opportunities</span></div>
           <div><small>WON</small><strong>£4,600</strong><span>1 contract</span></div>
         </div>:<div class="sample" aria-hidden="true">

@@ -1,6 +1,7 @@
 const bespoke='Bespoke software';
 const website='Websites & digital platforms';
 export const examples = new Map([
+  ['prospecting',[bespoke,'Scout','a prospecting tool',['Town and sector filters','Website review notes','Shared shortlists','Follow-up planning'],'Which businesses are you looking for and how do you decide who to follow up with?']],
   ['jobs',[bespoke,'Modern Jobs','a job management system',['Itemised quotes','Job scheduling','Engineer assignments','Completion records'],'How does a job get from the first call to sign-off today?']],
   ['driver',['Web & mobile applications','Round','a delivery app',['Driver routes','Offline updates','Missed deliveries','Dispatch dashboard'],'Where do drivers lose time or need to work without signal?']],
   ['salon',[website,'Rowan & Rose','a booking website',['Service menu','Staff availability','Online booking','Rescheduling'],'What do customers book, and how do you manage your diary today?']],
