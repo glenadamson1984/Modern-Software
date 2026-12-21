@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import {sites,inbox,consentText} from '../../lib/inbox.mjs';
+export function getStaticPaths(){
+  return Object.keys(sites).map(product=>({params:{product}}));
+}
+const {product}=Astro.params;
+const site=sites[product];
+---
+<Base title={'Contact '+site.name} noindex>
+  <article class="wrap product-contact">
+    <a href={site.url}>← Back to {site.name}</a>
+    <h1>Contact {site.name}<span class="pink">.</span></h1>
+    <p>Glen at Modern Software receives your message at <a href={'mailto:'+inbox}>{inbox}</a>.</p>
+    {site.topic && <p><a href="#updates">Just want email updates? ↓</a></p>}
+    {product==='eleven-practice' && <p>For parents, carers and tutors. Please use an adult’s email and leave out children’s personal details.</p>}
+    {['irish-golf','ireland-by-invitation'].includes(product) && <p>For planning questions and feedback. We don’t take bookings here. Please leave out passport and payment details.</p>}
+    <form method="post" action="/api/contact" id="message">
+      <input type="hidden" name="product" value={product}/>
+      <input type="hidden" name="intent" value="contact"/>
+      <label hidden>Leave empty<input name="website" tabindex="-1" autocomplete="off"/></label>
+      <label>Your name<input name="name" autocomplete="name" maxlength="120" required/></label>
+      <label>Reply email<input name="email" type="email" autocomplete="email" maxlength="254" required/></label>
+      <label>How can we help?<textarea name="message" rows="5" maxlength="6000" required></textarea></label>
+      <p>Sending a message won’t sign you up for updates. <a href="/privacy">Privacy notice</a></p>
+      <button class="button" type="submit">Send message →</button>
+      <p role="status"></p>
+    </form>
+    {site.topic && <form method="post" action="/api/contact" id="updates">
+      <h2>Email updates</h2>
+      <input type="hidden" name="product" value={product}/>
+      <input type="hidden" name="intent" value="updates"/>
+      <label hidden>Leave empty<input name="website" tabindex="-1" autocomplete="off"/></label>
+      <label>{product==='eleven-practice'?'Adult’s email':'Email address'}<input name="email" type="email" autocomplete="email" maxlength="254" required/></label>
+      <label class="choice"><input type="checkbox" name="consent" value="yes" required/>{consentText(site)}</label>
+      <p>To unsubscribe, email <a href={'mailto:'+inbox+'?subject='+encodeURIComponent('Unsubscribe from '+site.name)}>{inbox}</a> with the site name. <a href="/privacy">Privacy notice</a></p>
+      <button class="button" type="submit">Request email updates →</button>
+      <p role="status"></p>
+    </form>}
+  </article>
+</Base>
+<script>
+  for(const form of document.querySelectorAll<HTMLFormElement>('.product-contact form')){
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const button=form.querySelector('button')!;
+      if(button.disabled)return;
+      const status=form.querySelector<HTMLElement>('[role="status"]')!;
+      button.disabled=true;
+      status.textContent='Sending…';
+      try{
+        const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+        const result=await response.json();
+        if(!result.message)throw new Error();
+        status.textContent=result.message;
+        if(response.ok)form.reset();
+      }catch{
+        status.textContent='We couldn’t confirm receipt. Please email info@modern-software.co.uk.';
+      }finally{button.disabled=false;}
+    });
+  }
+</script>
+<style>
+  .product-contact{max-width:720px;margin-block:clamp(32px,7vw,96px);overflow-wrap:anywhere}
+  h1{font-size:clamp(2.2rem,6vw,4.75rem);line-height:1.06;margin:24px 0}
+  h2{font-size:2rem;margin:0}
+  a{text-decoration:underline;text-underline-offset:3px}
+  p{line-height:1.6;margin:12px 0}
+  form{display:grid;gap:18px;border-top:1px solid #737a77;margin-top:36px;padding-top:32px;scroll-margin-top:110px}
+  label:not([hidden]){display:grid;gap:8px;font-weight:600}
+  input:not([type=checkbox]),textarea{border:1px solid #707870;border-radius:8px;background:white;color:#171c17;font:inherit;padding:14px;width:100%;min-width:0}
+  label.choice{grid-template-columns:auto 1fr;align-items:start;line-height:1.5}
+  .choice input{width:20px;height:20px;margin-top:2px}
+  button{justify-self:start;max-width:100%}
+  [role=status]{font-weight:700;margin:0}
+</style>

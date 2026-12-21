@@ -17,6 +17,8 @@ export async function saveWebsiteLead(data){
   town:'',website:'',source:data.source==='google'?'Ads':data.source||'Website',
   medium:data.medium,campaign:data.campaign,service:data.service,budget:data.budget,timescale:data.timescale,
   notes:data.message,status:'New',unread:true,inbound:true,notificationStatus:'pending',
+  ...(data.product?{product:data.product,intent:data.intent}:{}),
+  ...(data.intent==='updates'?{updatesRequestedAt:FieldValue.serverTimestamp(),updatesConsent:data.message}:{}),
   createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp(),
  });
  return ref.id;

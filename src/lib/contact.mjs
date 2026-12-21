@@ -1,10 +1,16 @@
 import {campaignFields,campaignLabel} from './campaign.mjs';
+import {productRequest} from './inbox.mjs';
 export function validateEnquiry(body){
  if(!body||typeof body!=='object'||Array.isArray(body))return {error:'Please provide your enquiry details.'};
  if(body.website)return {error:'Unable to process this submission.'};
+ if(Object.hasOwn(body,'product') || Object.hasOwn(body,'intent')){
+   if(typeof body.product!=='string' || !(body=productRequest(body)))return {error:'Please check the form and confirm your request.'};
+ }
  const limits={name:120,email:254,company:180,phone:50,service:100,budget:100,message:6000,timescale:180,source:180,medium:180,campaign:180};const data={};
  for(const [field,max] of Object.entries(limits)){const raw=body[field]??'';if(typeof raw!=='string'||raw.length>max)return {error:'Please check the length of your enquiry fields.'};data[field]=raw.trim();}
- if(!data.name||data.message.length<20||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)||/[\r\n]/.test(data.email))return {error:'Please provide your name, a valid email and a project description of at least 20 characters.'};
+ if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(data.email)||/[\r\n]/.test(body.email))return {error:'Please enter a valid email address.'};
+ if(!data.name||data.message.length<(body.product?1:20))return {error:body.product?'Please enter your name and message.':'Please enter your name and a project description of at least 20 characters.'};
+ if(body.product){data.product=body.product;data.intent=body.intent;}
  for(const key of campaignFields)data[key]=campaignLabel(data[key]);
  return {data};
 }
