@@ -42,7 +42,10 @@ const groups=[
       <summary>What licence price should I negotiate?</summary>
       <p>Try an annual rise on the price per user. The first increase starts in year two. We round each renewed price to the nearest penny and keep other costs fixed. This separate example leaves the main comparison unchanged.</p>
       <label><span>Annual licence increase (%)</span><input id="rise" type="number" min="0" max="25" required value="5"/></label>
+      <label><span>Minimum paid seats in contract</span><input id="minimum-seats" type="number" min="0" max="10000" required value="0"/></label>
+      <p>Use the team size above for people who need access. Enter a supplier’s minimum here, or leave it at zero. For example, a 25-seat minimum for 20 people means paying for five unused licences.</p>
       <div role="status">
+        <p id="unused"></p>
         <p id="renewed"></p>
         <p id="ceiling"></p>
       </div>
@@ -68,6 +71,7 @@ const groups=[
  const money=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
  const precise=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
  const rise=el('rise') as HTMLInputElement;
+ const minimum=el('minimum-seats') as HTMLInputElement;
  function update(){
   const valid=form.checkValidity();
   printPlan.disabled=!valid;
@@ -77,14 +81,20 @@ const groups=[
   if(!valid){el('summary').textContent='Check the highlighted figures';return;}
   const values=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,Number(v)]));
   const result=compareCosts(values);
-  if(rise.validity.valid){
-    const {cost,maximum}=renewalScenario(values,rise.valueAsNumber);
+  el('unused').textContent='';
+  if(rise.validity.valid&&minimum.validity.valid){
+    const users=Math.max(values.users,minimum.valueAsNumber);
+    const {cost,maximum}=renewalScenario({...values,users},rise.valueAsNumber);
+    const withoutMinimum=renewalScenario(values,rise.valueAsNumber).cost;
+    const extra=users-values.users;
+    el('unused').textContent=extra?extra+(extra===1?' unused licence adds ':' unused licences add ')+
+      precise.format(cost-withoutMinimum)+' over the period, including renewals.':'No unused licences at this team size.';
     el('renewed').textContent=(values.years===1?'No renewal in year one. ':'')+
-      'Subscription total including setup and extras '+precise.format(cost)+'. Increase over flat pricing '+precise.format(cost-result.buy)+'.';
+      'Subscription total including setup and extras '+precise.format(cost)+'. Increase over the original flat-price estimate '+precise.format(cost-result.buy)+'.';
     el('ceiling').textContent=maximum===null?'Setup and extras alone exceed the cost of building.':
       'To match or beat the bespoke total, start at '+precise.format(maximum)+' per user per month or less.';
   }else{
-    el('renewed').textContent='Enter a whole percentage from 0 to 25.';
+    el('renewed').textContent=!rise.validity.valid?'Enter a whole percentage from 0 to 25.':'Enter a whole number of seats from 0 to 10,000.';
     el('ceiling').textContent='';
   }
   el('period').textContent='TOTAL OVER '+values.years+(values.years===1?' YEAR':' YEARS');
@@ -114,8 +124,8 @@ const groups=[
    line.querySelector('b')!.textContent=compareCosts({...values,users}).summary;
   });
  }
- rise.oninput=update;
- form.oninput=update;form.onreset=()=>{rise.value=rise.defaultValue;requestAnimationFrame(update)};
+ minimum.oninput=rise.oninput=update;
+ form.oninput=update;form.onreset=()=>{rise.value=rise.defaultValue;minimum.value=minimum.defaultValue;requestAnimationFrame(update)};
  form.onsubmit=e=>e.preventDefault();update();
 </script>
 <style>
