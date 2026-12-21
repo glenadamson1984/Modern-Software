@@ -71,6 +71,8 @@ import Base from '../../layouts/Base.astro';
   <section class="wrap example">
     <h2>A worked example</h2>
     <p>For a small repair, 3½ hours at £42 comes to £147. Two fittings at £18.75 add £37.50, bringing the quote to £184.50 before any VAT. Each line rounds to the nearest penny before the optional percentage applies to the subtotal.</p>
+    <h2>Does a 30% markup give me a 30% margin?</h2>
+    <p>No. Add 30% to a £100 job cost and you quote £130 before VAT. Your £30 profit is 30% of the cost but only 23.08% of the selling price. That second percentage is your margin. Enter the cost and your target margin above to check both figures privately.</p>
     <h2>How much can I discount a job and keep my margin?</h2>
     <p>Say the repair costs you £100 and you want a 30% margin. Divide £100 by 0.70 and round up to £142.86. On a £184.50 quote, that leaves £41.64 for a discount. If you keep the price fixed instead, costs can rise by £29.15 before you miss the same target. Recheck the figures if both change.</p>
     <h2>How do I show a deposit on a quote?</h2>
@@ -109,7 +111,8 @@ import Base from '../../layouts/Base.astro';
      try{
        const m=marginCheck(result.subtotal,val('job-cost'),val('target-margin'));
        const pct=m.percent===null?'Margin undefined at £0':m.percent.toFixed(2)+'% margin';
-       check.textContent=(m.profit<0?'Estimated loss ':'Estimated profit ')+money(Math.abs(m.profit))+' · '+pct+
+       const markup=m.markup===null?'Markup undefined at zero cost':m.markup.toFixed(2)+'% markup on cost';
+       check.textContent=(m.profit<0?'Estimated loss ':'Estimated profit ')+money(Math.abs(m.profit))+' · '+pct+' · '+markup+
          '. Minimum before VAT for your target is '+money(m.minimum)+'. '+
          (m.gap?'Increase the subtotal by '+money(m.gap)+' to reach it.':'This quote meets your target.');
        check.dataset.short=String(m.gap>0);

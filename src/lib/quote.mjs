@@ -12,7 +12,8 @@ export function marginCheck(subtotal,cost,target){
  const profit=subtotal-spend;
  const minimum=Math.max(1,Math.ceil(spend*10000/(10000-points)));
  return {profit,minimum,gap:Math.max(0,minimum-subtotal),
-   percent:subtotal?profit*100/subtotal:null};
+   percent:subtotal?profit*100/subtotal:null,
+   markup:spend?profit*100/spend:null};
 }
 export function quoteFlexibility(subtotal,cost,target){
  const {minimum}=marginCheck(subtotal,cost,target);
