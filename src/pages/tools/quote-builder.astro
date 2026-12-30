@@ -28,7 +28,10 @@ import Base from '../../layouts/Base.astro';
             <label>Quantity<input class="qty" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required/></label>
             <label>Unit price (£)<input class="rate" type="number" inputmode="decimal" min="0" max="99999" step="0.01" required/></label>
           </div>
-          <button class="remove">Remove item</button>
+          <div class="bar">
+            <button type="button" class="duplicate">Duplicate item</button>
+            <button type="button" class="remove">Remove item</button>
+          </div>
         </fieldset>
       </template>
       <div class="bar">
@@ -161,36 +164,46 @@ import Base from '../../layouts/Base.astro';
    const all=rows();
    all.forEach((row,i)=>{
      row.querySelector('legend')!.textContent='Item '+(i+1);
-     const remove=row.querySelector('button')!;
+     const remove=row.querySelector<HTMLButtonElement>('.remove')!;
+     row.querySelector('.duplicate')!.setAttribute('aria-label','Duplicate item '+(i+1));
      remove.disabled=all.length===1;
      remove.setAttribute('aria-label','Remove item '+(i+1));
    });
    write();
  }
- const removed:{row:HTMLFieldSetElement,index:number}[]=[];
+ const removed:{row:HTMLFieldSetElement,index:number,next:Element|null}[]=[];
  const restore=el('restore');
  restore.onclick=()=>{
    const item=removed.pop();
    if(!item)return;
-   el('rows').insertBefore(item.row,rows()[item.index]??null);
+   el('rows').insertBefore(item.row,item.next?.isConnected ? item.next : rows()[item.index]??null);
    restore.hidden=!removed.length;
    refresh();
-   el('item-status').textContent='Item '+(item.index+1)+' restored.';
+   el('item-status').textContent='Item '+(rows().indexOf(item.row)+1)+' restored.';
    item.row.querySelector('input')!.focus();
  };
- function add(name='',qty='1',price='0'){
+ function add(name='',qty='1',price='0',before:Element|null=null){
    const row=(el('new-row') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLFieldSetElement;
    row.querySelectorAll('input').forEach((input,i)=>input.value=[name,qty,price][i]);
-   row.querySelector('button')!.onclick=()=>{
+   row.querySelector<HTMLButtonElement>('.duplicate')!.onclick=()=>{
+     const [desc,units,rate]=row.querySelectorAll('input');
+     const copy=add(desc.value,units.value,rate.value,row.nextElementSibling);
+     el('clear').textContent='Clear quote';
+     el('item-status').textContent='Copied to item '+(rows().indexOf(copy)+1)+'.';
+     const input=copy.querySelector('input')!;
+     input.focus();
+     input.select();
+   };
+   row.querySelector<HTMLButtonElement>('.remove')!.onclick=()=>{
      const index=rows().indexOf(row);
-     removed.push({row,index});
+     removed.push({row,index,next:row.nextElementSibling});
      row.remove();
      refresh();
      restore.hidden=false;
      el('item-status').textContent='Item '+(index+1)+' removed.';
      restore.focus();
    };
-   el('rows').append(row);refresh();
+   el('rows').insertBefore(row,before);refresh();
    return row;
  }
  el('add').onclick=()=>add().querySelector('input')!.focus();
