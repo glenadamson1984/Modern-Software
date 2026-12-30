@@ -31,7 +31,11 @@ import Base from '../../layouts/Base.astro';
           <button class="remove">Remove item</button>
         </fieldset>
       </template>
-      <button id="add">+ Add item</button>
+      <div class="bar">
+        <button id="add">+ Add item</button>
+        <button id="restore" hidden>Undo removal</button>
+      </div>
+      <p id="item-status" role="status"></p>
       <label>VAT (%) if applicable<input id="vat" inputmode="decimal" type="number" min="0" max="100" step="0.01" value="0" required/></label>
       <p>Enter prices before VAT and choose your own rate. Leave at zero to omit VAT.</p>
       <label>Proposed deposit (%)<input id="deposit" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="Optional"/></label>
@@ -163,10 +167,29 @@ import Base from '../../layouts/Base.astro';
    });
    write();
  }
+ const removed:{row:HTMLFieldSetElement,index:number}[]=[];
+ const restore=el('restore');
+ restore.onclick=()=>{
+   const item=removed.pop();
+   if(!item)return;
+   el('rows').insertBefore(item.row,rows()[item.index]??null);
+   restore.hidden=!removed.length;
+   refresh();
+   el('item-status').textContent='Item '+(item.index+1)+' restored.';
+   item.row.querySelector('input')!.focus();
+ };
  function add(name='',qty='1',price='0'){
    const row=(el('new-row') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLFieldSetElement;
    row.querySelectorAll('input').forEach((input,i)=>input.value=[name,qty,price][i]);
-   row.querySelector('button')!.onclick=()=>{row.remove();refresh();el('add').focus()};
+   row.querySelector('button')!.onclick=()=>{
+     const index=rows().indexOf(row);
+     removed.push({row,index});
+     row.remove();
+     refresh();
+     restore.hidden=false;
+     el('item-status').textContent='Item '+(index+1)+' removed.';
+     restore.focus();
+   };
    el('rows').append(row);refresh();
    return row;
  }
@@ -175,6 +198,9 @@ import Base from '../../layouts/Base.astro';
    if(!confirm('Clear all items and job details?'))return;
    el('editor').querySelectorAll('input,textarea').forEach(input=>(input as HTMLInputElement).value='');
    (el('vat') as HTMLInputElement).value='0';
+   removed.length=0;
+   restore.hidden=true;
+   el('item-status').textContent='';
    el('rows').replaceChildren();add();el('business').focus();
  };
  el('editor').oninput=()=>{el('clear').textContent='Clear quote';write()};
