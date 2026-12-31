@@ -192,7 +192,16 @@ import Base from '../../layouts/Base.astro';
    el('paper').setAttribute('data-ready','');
    printButton.disabled=false;
  }
+ function warnBeforeLeaving(event:BeforeUnloadEvent){
+   event.preventDefault();
+   event.returnValue=true;
+ }
+ function markEdited(){
+   window.addEventListener('beforeunload',warnBeforeLeaving);
+   el('clear').textContent='Clear quote';
+ }
  function refresh(){
+   markEdited();
    const all=rows();
    all.forEach((row,i)=>{
      row.querySelector('legend')!.textContent='Item '+(i+1);
@@ -266,10 +275,13 @@ import Base from '../../layouts/Base.astro';
    restore.hidden=true;
    el('item-status').textContent='';
    el('rows').replaceChildren();add();el('business').focus();
+   window.removeEventListener('beforeunload',warnBeforeLeaving);
  };
- el('editor').oninput=()=>{el('clear').textContent='Clear quote';write()};
+ el('editor').oninput=()=>{markEdited();write()};
  printButton.onclick=()=>window.print();
  add('Labour (hours)','3.5','42');add('Fittings','2','18.75');
+ window.removeEventListener('beforeunload',warnBeforeLeaving);
+ el('clear').textContent='Clear example';
 </script>
 <style>
  #margin{background:#1c312a}
