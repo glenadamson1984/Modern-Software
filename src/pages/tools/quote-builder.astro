@@ -29,6 +29,8 @@ import Base from '../../layouts/Base.astro';
             <label>Unit price (£)<input class="rate" type="number" inputmode="decimal" min="0" max="99999" step="0.01" required/></label>
           </div>
           <div class="bar">
+            <button type="button" class="up">Move up</button>
+            <button type="button" class="down">Move down</button>
             <button type="button" class="duplicate">Duplicate item</button>
             <button type="button" class="remove">Remove item</button>
           </div>
@@ -164,6 +166,11 @@ import Base from '../../layouts/Base.astro';
    const all=rows();
    all.forEach((row,i)=>{
      row.querySelector('legend')!.textContent='Item '+(i+1);
+     for(const direction of ['up','down']){
+       const move=row.querySelector<HTMLButtonElement>('.'+direction)!;
+       move.disabled=direction==='up'?i===0:i===all.length-1;
+       move.setAttribute('aria-label','Move item '+(i+1)+' '+direction);
+     }
      const remove=row.querySelector<HTMLButtonElement>('.remove')!;
      row.querySelector('.duplicate')!.setAttribute('aria-label','Duplicate item '+(i+1));
      remove.disabled=all.length===1;
@@ -185,6 +192,20 @@ import Base from '../../layouts/Base.astro';
  function add(name='',qty='1',price='0',before:Element|null=null){
    const row=(el('new-row') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLFieldSetElement;
    row.querySelectorAll('input').forEach((input,i)=>input.value=[name,qty,price][i]);
+   for(const direction of ['up','down']){
+     const button=row.querySelector<HTMLButtonElement>('.'+direction)!;
+     button.onclick=()=>{
+       const up=direction==='up';
+       const neighbour=up?row.previousElementSibling:row.nextElementSibling;
+       if(!neighbour)return;
+       const from=rows().indexOf(row)+1;
+       el('rows').insertBefore(row,up?neighbour:neighbour.nextElementSibling);
+       refresh();
+       el('item-status').textContent='Item '+from+' moved to position '+(rows().indexOf(row)+1)+'.';
+       const opposite=row.querySelector<HTMLButtonElement>(up?'.down':'.up')!;
+       (button.disabled?opposite:button).focus();
+     };
+   }
    row.querySelector<HTMLButtonElement>('.duplicate')!.onclick=()=>{
      const [desc,units,rate]=row.querySelectorAll('input');
      const copy=add(desc.value,units.value,rate.value,row.nextElementSibling);
@@ -233,6 +254,7 @@ import Base from '../../layouts/Base.astro';
 .quote-grid input:invalid{border-color:var(--pink)}.quote-grid p{font-size:15px;line-height:1.5}
 .quote-grid button{background:transparent;color:var(--mint);border:1px solid currentColor;min-height:44px;padding:10px 15px;border-radius:9px;cursor:pointer;font:inherit;font-size:15px}
 .quote-grid fieldset{margin:16px 0;padding:14px 18px;border:1px solid #586960;border-radius:14px;min-width:0}
+.quote-grid fieldset .bar button{flex:1 1 125px;padding-inline:6px}
 .quote-grid legend{padding-inline:6px}.quote-grid button:disabled{opacity:.5;cursor:default}.quote-grid button:hover:enabled,#print{background:var(--mint);color:#171c1a}
 #paper{color:#192924;background:#fffdf6;padding:7%;overflow-wrap:anywhere;border-radius:12px;font-size:15px}
 #issuer{font-weight:700;color:#196449}#notes{white-space:pre-wrap;margin-top:20px}
