@@ -72,6 +72,7 @@ import Base from '../../layouts/Base.astro';
       </article>
       <div class="export">
         <p id="validation" role="status"></p>
+        <button id="fix-field" type="button" hidden>Review field</button>
         <button id="print" disabled>Print or save PDF ↗</button>
         <p>Choose Save as PDF in your browser’s print menu if available. Turn off browser headers and footers for a clean copy.</p>
       </div>
@@ -97,7 +98,22 @@ import Base from '../../layouts/Base.astro';
  const val=(id:string)=>(el(id) as HTMLInputElement).value.trim();
  const rows=()=>Array.from(document.querySelectorAll<HTMLFieldSetElement>('#rows fieldset'));
  const printButton=el('print') as HTMLButtonElement;
+ const fix=el('fix-field') as HTMLButtonElement;
+ function issue(field:HTMLInputElement,label:string,message:string){
+   el('validation').textContent=message;
+   field.setAttribute('aria-invalid','true');
+   field.setAttribute('aria-describedby','validation');
+   fix.hidden=false;
+   fix.textContent='Review '+label;
+   fix.onclick=()=>field.focus();
+ }
  function write(){
+   fix.hidden=true;
+   fix.onclick=null;
+   el('editor').querySelectorAll('[aria-describedby="validation"]').forEach(field=>{
+     field.removeAttribute('aria-invalid');
+     field.removeAttribute('aria-describedby');
+   });
    const parts=rows().map(row=>{
      const [name,quantity,rate]=row.querySelectorAll('input');
      return {name:name.value.trim(),quantity:quantity.value,rate:rate.value};
@@ -115,7 +131,17 @@ import Base from '../../layouts/Base.astro';
    check.textContent='';
    let result;
    try{result=quote(parts,val('vat'))}
-   catch{el('validation').textContent='Check the highlighted figures. Use positive quantities and prices of zero or more.';return}
+   catch{
+     for(const [index,row] of rows().entries()){
+       const [,qty,rate]=row.querySelectorAll('input');
+       const item='item '+(index+1);
+       if(!qty.validity.valid||!/^\d+(?:\.\d{1,2})?$/.test(qty.value))
+         return issue(qty,item+' quantity','Enter a quantity from 0.01 to 9,999 for '+item+' with up to two decimal places.');
+       if(!rate.validity.valid||!/^\d+(?:\.\d{1,2})?$/.test(rate.value))
+         return issue(rate,item+' price','Enter a price from £0 to £99,999 for '+item+' with up to two decimal places.');
+     }
+     return issue(el('vat') as HTMLInputElement,'VAT','Enter VAT from 0 to 100% with up to two decimal places.');
+   }
    if(val('job-cost')||val('target-margin')){
      try{
        const m=marginCheck(result.subtotal,val('job-cost'),val('target-margin'));
@@ -155,12 +181,13 @@ import Base from '../../layouts/Base.astro';
        el('payments').textContent='Proposed deposit ('+depositInput.valueAsNumber+'%) · '+money(deposit)+'\nBalance after deposit · '+money(balance);
      }
    }catch{
-     el('validation').textContent='Enter a deposit from 0 to 100% with at most two decimal places, or leave it blank.';
-     return;
+     return issue(depositInput,'deposit','Enter a deposit from 0 to 100% with at most two decimal places, or leave it blank.');
    }
-   const missing=parts.some(p=>!p.name);
-   el('validation').textContent=missing?'Give every item a description before printing.':'';
-   printButton.disabled=missing;
+   const missing=parts.findIndex(p=>!p.name);
+   if(missing>=0)return issue(rows()[missing].querySelector<HTMLInputElement>('.desc')!,
+     'item '+(missing+1)+' description','Add a description for item '+(missing+1)+' before printing.');
+   el('validation').textContent='';
+   printButton.disabled=false;
  }
  function refresh(){
    const all=rows();
@@ -251,7 +278,7 @@ import Base from '../../layouts/Base.astro';
 .quote-grid h2,.example h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.04em;margin:18px 0}
 .quote-grid label{display:block;font-size:15px;margin:10px 0}
 .quote-grid input,.quote-grid textarea{display:block;width:100%;background:#171c1a;color:white;border:1px solid #74847c;border-radius:8px;padding:12px;margin-top:8px;font:inherit;font-size:16px}
-.quote-grid input:invalid{border-color:var(--pink)}.quote-grid p{font-size:15px;line-height:1.5}
+.quote-grid input:invalid,.quote-grid input[aria-invalid=true]{border-color:var(--pink)}.quote-grid p{font-size:15px;line-height:1.5}
 .quote-grid button{background:transparent;color:var(--mint);border:1px solid currentColor;min-height:44px;padding:10px 15px;border-radius:9px;cursor:pointer;font:inherit;font-size:15px}
 .quote-grid fieldset{margin:16px 0;padding:14px 18px;border:1px solid #586960;border-radius:14px;min-width:0}
 .quote-grid fieldset .bar button{flex:1 1 125px;padding-inline:6px}
