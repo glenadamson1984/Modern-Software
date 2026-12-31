@@ -58,6 +58,7 @@ import Base from '../../layouts/Base.astro';
       <label>Scope, terms or valid until<textarea id="terms" maxlength="1200" rows="3" placeholder="What’s included and how long the price stands"></textarea></label>
     </section>
     <aside>
+      <p id="print-warning">Quote incomplete. Close print preview and review the highlighted field before printing.</p>
       <article id="paper">
         <strong id="issuer"></strong>
         <h2>Quotation</h2>
@@ -126,6 +127,7 @@ import Base from '../../layouts/Base.astro';
    el('summary').replaceChildren();
    el('payments').replaceChildren();
    printButton.disabled=true;
+   el('paper').removeAttribute('data-ready');
    const check=el('margin-result');
    el('flexibility').textContent='';
    check.textContent='';
@@ -187,6 +189,7 @@ import Base from '../../layouts/Base.astro';
    if(missing>=0)return issue(rows()[missing].querySelector<HTMLInputElement>('.desc')!,
      'item '+(missing+1)+' description','Add a description for item '+(missing+1)+' before printing.');
    el('validation').textContent='';
+   el('paper').setAttribute('data-ready','');
    printButton.disabled=false;
  }
  function refresh(){
@@ -295,7 +298,10 @@ import Base from '../../layouts/Base.astro';
 @media(min-width:961px){.quote-grid aside{position:sticky;top:16px}}
 @media(max-width:960px){.quote-grid{grid-template-columns:1fr;gap:24px}}
 @media(max-width:510px){#paper{padding:5%}#paper table{font-size:12px}#paper th:first-child,#paper :global(td:first-child){width:27%}}
+#print-warning{display:none}
 @media print{
+ #paper:not([data-ready]){display:none!important}
+ aside:has(#paper:not([data-ready])) #print-warning{display:block;color:black}
  :global(body > :not(main)),.quote-intro,#editor,.export,.example{display:none!important}
  :global(html),:global(body),:global(main),.quote-grid,.quote-grid aside,#paper{background:white!important;color:black!important;width:100%!important;max-width:none!important;display:block!important;position:static!important;padding:0!important;margin:0!important;overflow:visible!important}
  #paper :global(tr),#summary{break-inside:avoid}
