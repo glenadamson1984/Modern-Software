@@ -28,6 +28,7 @@ import Base from '../../layouts/Base.astro';
             <label>Quantity<input class="qty" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required/></label>
             <label>Unit price (£)<input class="rate" type="number" inputmode="decimal" min="0" max="99999" step="0.01" required/></label>
           </div>
+          <output class="item-total"></output>
           <div class="bar">
             <button type="button" class="up">Move up</button>
             <button type="button" class="down">Move down</button>
@@ -117,7 +118,14 @@ import Base from '../../layouts/Base.astro';
    });
    const parts=rows().map(row=>{
      const [name,quantity,rate]=row.querySelectorAll('input');
-     return {name:name.value.trim(),quantity:quantity.value,rate:rate.value};
+     const part={name:name.value.trim(),quantity:quantity.value,rate:rate.value};
+     const total=row.querySelector('output')!;
+     try{
+       total.textContent='Before VAT · '+money(quote([part]).subtotal);
+     }catch{
+       total.textContent='Enter a valid quantity and price to see this item’s total.';
+     }
+     return part;
    });
    el('issuer').textContent=val('business');
    const date=val('date');
