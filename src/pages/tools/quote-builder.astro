@@ -193,6 +193,9 @@ import Base from '../../layouts/Base.astro';
    }catch{
      return issue(depositInput,'deposit','Enter a deposit from 0 to 100% with at most two decimal places, or leave it blank.');
    }
+   const dateInput=el('date') as HTMLInputElement;
+   if(!dateInput.validity.valid)
+     return issue(dateInput,'date','Complete the quote date or clear it before printing.');
    const missing=parts.findIndex(p=>!p.name);
    if(missing>=0)return issue(rows()[missing].querySelector<HTMLInputElement>('.desc')!,
      'item '+(missing+1)+' description','Add a description for item '+(missing+1)+' before printing.');
@@ -286,6 +289,14 @@ import Base from '../../layouts/Base.astro';
    window.removeEventListener('beforeunload',warnBeforeLeaving);
  };
  el('editor').oninput=()=>{markEdited();write()};
+ // Partial date segments can change validity without firing an input event.
+ const dateField=el('date') as HTMLInputElement;
+ function checkDate(){
+   if(dateField.validity.badInput||dateField.hasAttribute('aria-invalid'))write();
+ }
+ dateField.addEventListener('keyup',checkDate);
+ dateField.addEventListener('blur',checkDate);
+ window.addEventListener('beforeprint',checkDate);
  printButton.onclick=()=>window.print();
  add('Labour (hours)','3.5','42');add('Fittings','2','18.75');
  window.removeEventListener('beforeunload',warnBeforeLeaving);
