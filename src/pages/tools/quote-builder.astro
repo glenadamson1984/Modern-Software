@@ -41,6 +41,7 @@ import Base from '../../layouts/Base.astro';
         <button id="add">+ Add item</button>
         <button id="restore" hidden>Undo removal</button>
       </div>
+      <output id="items-subtotal"></output>
       <p id="item-status" role="status"></p>
       <label>VAT (%) if applicable<input id="vat" inputmode="decimal" type="number" min="0" max="100" step="0.01" value="0" required/></label>
       <p>Enter prices before VAT and choose your own rate. Leave at zero to omit VAT.</p>
@@ -127,6 +128,12 @@ import Base from '../../layouts/Base.astro';
      }
      return part;
    });
+   const subtotal=el('items-subtotal');
+   try{
+     subtotal.textContent='Subtotal before VAT · '+money(quote(parts).subtotal);
+   }catch{
+     subtotal.textContent='Complete all quantities and prices to see the subtotal.';
+   }
    el('issuer').textContent=val('business');
    const date=val('date');
    el('details').textContent=[val('ref'),date?date.split('-').reverse().join('/'):'',val('client')?'For '+val('client'):''].filter(Boolean).join(' · ');
