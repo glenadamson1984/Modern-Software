@@ -19,6 +19,7 @@ import Base from '../../layouts/Base.astro';
       </div>
       <h2>Labour &amp; materials</h2>
       <p>Use hours or units. Enter up to two decimal places for each figure.</p>
+      <p>Focus a move button and press Alt + ↑ or ↓ to reorder items.</p>
       <div id="rows"></div>
       <template id="new-row">
         <fieldset>
@@ -264,6 +265,14 @@ import Base from '../../layouts/Base.astro';
  function add(name='',qty='1',price='0',before:Element|null=null){
    const row=(el('new-row') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLFieldSetElement;
    row.querySelectorAll('input').forEach((input,i)=>input.value=[name,qty,price][i]);
+   row.addEventListener('keydown',event=>{
+     if(!event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat)return;
+     if(!(event.target instanceof HTMLButtonElement)||!event.target.matches('.up,.down,.first,.last'))return;
+     const direction=event.key==='ArrowUp'?'.up':event.key==='ArrowDown'?'.down':null;
+     if(!direction)return;
+     event.preventDefault();
+     row.querySelector<HTMLButtonElement>(direction)!.click();
+   });
    for(const direction of ['up','down']){
      const button=row.querySelector<HTMLButtonElement>('.'+direction)!;
      button.onclick=()=>{
