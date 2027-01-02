@@ -32,6 +32,8 @@ import Base from '../../layouts/Base.astro';
           <div class="bar">
             <button type="button" class="up">Move up</button>
             <button type="button" class="down">Move down</button>
+            <button type="button" class="first">Move to top</button>
+            <button type="button" class="last">Move to bottom</button>
             <button type="button" class="insert">Insert below</button>
             <button type="button" class="duplicate">Duplicate item</button>
             <button type="button" class="remove">Remove item</button>
@@ -234,6 +236,12 @@ import Base from '../../layouts/Base.astro';
        move.disabled=direction==='up'?i===0:i===all.length-1;
        move.setAttribute('aria-label','Move item '+(i+1)+' '+direction);
      }
+     for(const edge of ['first','last']){
+       const button=row.querySelector<HTMLButtonElement>('.'+edge)!;
+       button.hidden=all.length<4;
+       button.disabled=edge==='first'?i===0:i===all.length-1;
+       button.setAttribute('aria-label','Move item '+(i+1)+' to '+(edge==='first'?'top':'bottom'));
+     }
      const remove=row.querySelector<HTMLButtonElement>('.remove')!;
      row.querySelector('.insert')!.setAttribute('aria-label','Insert below item '+(i+1));
      row.querySelector('.duplicate')!.setAttribute('aria-label','Duplicate item '+(i+1));
@@ -268,6 +276,16 @@ import Base from '../../layouts/Base.astro';
        el('item-status').textContent='Item '+from+' moved to position '+(rows().indexOf(row)+1)+'.';
        const opposite=row.querySelector<HTMLButtonElement>(up?'.down':'.up')!;
        (button.disabled?opposite:button).focus();
+     };
+   }
+   for(const edge of ['first','last']){
+     row.querySelector<HTMLButtonElement>('.'+edge)!.onclick=()=>{
+       const from=rows().indexOf(row)+1;
+       if(edge==='first')el('rows').prepend(row);
+       else el('rows').append(row);
+       refresh();
+       el('item-status').textContent='Item '+from+' moved to position '+(rows().indexOf(row)+1)+'.';
+       row.querySelector<HTMLButtonElement>(edge==='first'?'.down':'.up')!.focus();
      };
    }
    row.querySelector<HTMLButtonElement>('.insert')!.onclick=()=>{
