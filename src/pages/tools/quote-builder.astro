@@ -32,6 +32,7 @@ import Base from '../../layouts/Base.astro';
           <div class="bar">
             <button type="button" class="up">Move up</button>
             <button type="button" class="down">Move down</button>
+            <button type="button" class="insert">Insert below</button>
             <button type="button" class="duplicate">Duplicate item</button>
             <button type="button" class="remove">Remove item</button>
           </div>
@@ -234,6 +235,7 @@ import Base from '../../layouts/Base.astro';
        move.setAttribute('aria-label','Move item '+(i+1)+' '+direction);
      }
      const remove=row.querySelector<HTMLButtonElement>('.remove')!;
+     row.querySelector('.insert')!.setAttribute('aria-label','Insert below item '+(i+1));
      row.querySelector('.duplicate')!.setAttribute('aria-label','Duplicate item '+(i+1));
      remove.disabled=all.length===1;
      remove.setAttribute('aria-label','Remove item '+(i+1));
@@ -268,6 +270,11 @@ import Base from '../../layouts/Base.astro';
        (button.disabled?opposite:button).focus();
      };
    }
+   row.querySelector<HTMLButtonElement>('.insert')!.onclick=()=>{
+     const inserted=add('','1','0',row.nextElementSibling);
+     el('item-status').textContent='Item '+(rows().indexOf(inserted)+1)+' inserted.';
+     inserted.querySelector('input')!.focus();
+   };
    row.querySelector<HTMLButtonElement>('.duplicate')!.onclick=()=>{
      const [desc,units,rate]=row.querySelectorAll('input');
      const copy=add(desc.value,units.value,rate.value,row.nextElementSibling);
